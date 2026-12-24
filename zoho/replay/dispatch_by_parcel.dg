@@ -1,0 +1,58 @@
+/*
+ * Zoho CRM, module Replay_Messages: a workflow rule on create, with this as its function.
+ * Argument: messageId (Replay Messages - Record Id).
+ *
+ * The corrected version: one dispatch for each order and parcel.
+ * It writes only to Replay_Dispatches, a module made for testing. Dispatch_Key there must not allow duplicates:
+ * CRM then refuses a second record itself, also when two messages are handled at the same moment.
+ */
+void automation.dispatch_by_parcel(Int messageId)
+{
+	m = zoho.crm.getRecordById("Replay_Messages",messageId);
+	if(m.get("id") == null)
+	{
+		throw "Could not read the message: " + m;
+	}
+	names = {"Account_Code","Order_Code","Parcel_No"};
+	for each name in names
+	{
+		if(ifnull(m.get(name),"").toString().trim() == "")
+		{
+			throw "The message has no " + name;
+		}
+	}
+	// A map keeps names and values apart, so that no two different requests can get the same key.
+	parts = Map();
+	parts.put("run",m.get("Run_ID"));
+	parts.put("account",m.get("Account_Code").toString().trim());
+	parts.put("order",m.get("Order_Code").toString().trim());
+	parts.put("parcel",m.get("Parcel_No").toString().trim());
+	dispatchKey = zoho.encryption.md5(parts.toString());
+	d = Map();
+	d.put("Name",m.get("Order_Code") + " / " + m.get("Parcel_No"));
+	d.put("Run_ID",m.get("Run_ID"));
+	d.put("Account_Code",m.get("Account_Code"));
+	d.put("Order_Code",m.get("Order_Code"));
+	d.put("Parcel_No",m.get("Parcel_No"));
+	d.put("Service_Level",m.get("Service_Level"));
+	d.put("Source_Message",m.get("Message_ID"));
+	d.put("Dispatch_Key",dispatchKey);
+	made = zoho.crm.createRecord("Replay_Dispatches",d);
+	if(made.get("id") == null)
+	{
+		// Only a clash on our own key means "already asked for". Any other refusal is an error.
+		if(made.get("code") != "DUPLICATE_DATA" || !made.toString().contains("Dispatch_Key"))
+		{
+			throw "Could not make the dispatch: " + made;
+		}
+	}
+	// The key is kept on the message, so that a read-back can tell a handled message from one that is still waiting.
+	note = Map();
+	note.put("Dispatch_Key",dispatchKey);
+	note.put("Handled",true);
+	saved = zoho.crm.updateRecord("Replay_Messages",messageId,note);
+	if(saved.get("id") == null)
+	{
+		throw "Could not mark the message as handled: " + saved;
+	}
+}

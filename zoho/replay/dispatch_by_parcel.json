@@ -1,0 +1,19 @@
+{
+  "about": "One made-up message for order O-41, parcel 01",
+  "given": { "messageId": "770000000000001" },
+  "records": {
+    "crm.Replay_Messages": [
+      {
+        "id": "770000000000001",
+        "Run_ID": "RUN-1",
+        "Message_ID": "M-01",
+        "Received_At": "2027-01-12T23:59:58+05:30",
+        "Account_Code": "AC-7",
+        "Order_Code": "O-41",
+        "Parcel_No": "01",
+        "Service_Level": "STANDARD"
+      }
+    ]
+  },
+  "unique": { "crm.Replay_Dispatches": ["Dispatch_Key"] }
+}

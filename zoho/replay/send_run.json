@@ -1,0 +1,42 @@
+{
+  "about": "A made-up run with one message and its dispatch",
+  "given": { "runId": "RUN-1" },
+  "variables": { "replay_url": "https://example.com/server/replay", "replay_key": "made-up" },
+  "records": {
+    "crm.Replay_Messages": [
+      {
+        "id": "770000000000001",
+        "Run_ID": "RUN-1",
+        "Message_ID": "M-01",
+        "Received_At": "2027-01-12T23:59:58+05:30",
+        "Account_Code": "AC-7",
+        "Order_Code": "O-41",
+        "Parcel_No": "01",
+        "Service_Level": "STANDARD",
+        "Request_Code": "P",
+        "Handled": true,
+        "Dispatch_Key": "k1"
+      }
+    ],
+    "crm.Replay_Dispatches": [
+      {
+        "id": "770000000000002",
+        "Run_ID": "RUN-1",
+        "Source_Message": "M-01",
+        "Account_Code": "AC-7",
+        "Order_Code": "O-41",
+        "Parcel_No": "01",
+        "Service_Level": "STANDARD",
+        "Dispatch_Key": "k1"
+      }
+    ]
+  },
+  "web": [
+    {
+      "url": "https://example.com/server/replay/run",
+      "method": "POST",
+      "reply": { "run": "RUN-1", "status": "right", "message": "1 expected. 1 created. All right.", "keyInUse": "Order" },
+      "repeats": "safe"
+    }
+  ]
+}

@@ -39,6 +39,19 @@ Zia Agents can call it too, so an agent that writes Deluge tests it before it ha
 
 It has **not been compared with real Zoho yet**: the model comes from Zoho's public documentation. [How it works, and its limits](docs/zoho/SUBMISSION.md)
 
+### Every run succeeded, and the work was still wrong
+
+Four messages came in around midnight. Three dispatches were expected, three were made, and no run failed. One parcel went out twice, another never.
+[Replay](docs/replay/README.md) finds the two messages that cause it, helps you find the right key, and saves the incident as a test:
+
+![Four messages across midnight: one dispatch made twice, one left out](docs/images/replay/board.webp)
+
+```bash
+npm run replay
+```
+
+It can run your real Deluge function through all 24 orders of those messages. The version with the mistake is wrong in 12, and counting records misses every one.
+
 ## The Zoho deal desk
 
 A rep or an AI agent offers 30% off. The company's rule says the sales director approves 20% or more. CRM refuses to save the deal and shows
