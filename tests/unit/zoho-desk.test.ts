@@ -2,6 +2,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { amendRecord } from '../../src/meko/record';
 import { dealSchema } from '../../src/zoho/deal';
 import { ruleAtDesk } from '../../src/zoho/desk';
 import { createDesk } from '../../src/zoho/handler';
@@ -171,7 +172,13 @@ describe('the Catalyst Data Store', () => {
   const fake = (tables: Record<string, Array<Record<string, unknown>>>) => ({
     datastore: () => ({
       table: (name: string) => ({
-        insertRow: async (row: Record<string, unknown>) => void tables[name]!.push(row),
+        insertRow: async (row: Record<string, unknown>) =>
+          void (tables[name] ??= []).push({ ROWID: String(tables[name]!.length), ...row }),
+        updateRow: async (row: Record<string, unknown>) =>
+          void Object.assign(
+            tables[name]!.find((r) => r.ROWID === row.ROWID)!,
+            row,
+          ),
         getPagedRows: async ({ nextToken = '0' }: { nextToken?: string }) => {
           const at = Number(nextToken);
           const more = at + 2 < tables[name]!.length;
@@ -200,12 +207,32 @@ describe('the Catalyst Data Store', () => {
 
   it('gives back the rulings it stored, newest first', async () => {
     const store = new CatalystStore(fake({ DeskRulings: [] }));
-    const base = { recordId: 'D1', asker: 'crm', verdict: 'STOP' as const, message: 'm', plan: 'p' };
+    const base = { recordId: 'D1', asker: 'crm', verdict: 'STOP' as const, message: 'm', plan: 'p', action: 'block' as const, seal: 'sl_1', dealKey: '', owner: '' }; // prettier-ignore
     const deal = dealSchema.parse({ discountPercent: 30 });
     await store.save({ ...base, receipt: 'old', deal, asOf: '2026-12-01T00:00:00Z' });
     await store.save({ ...base, receipt: 'new', deal: null, asOf: '2026-12-02T00:00:00Z' });
     const got = await store.rulings(5);
     expect(got.map((r) => r.receipt)).toEqual(['new', 'old']);
     expect(got[1]!.deal).toEqual(deal);
+  });
+
+  it('keeps approvals and promises, and changes a rule without deleting the old one', async () => {
+    const tables: Record<string, Array<Record<string, unknown>>> = {
+      DeskRules: [{ ROWID: '7', ...row('A', 'Discounts above 40% are prohibited.') }],
+      DeskApprovals: [],
+      DeskPromises: [],
+      DeskApprovers: [{ Email: 'a@example.com', Role: 'sales director' }],
+    };
+    const store = new CatalystStore(fake(tables));
+    const a = { seal: 'sl_1', dealKey: 'dk_1', role: 'sales director', by: 'a@example.com', terms: 't', asOf: 'x' }; // prettier-ignore
+    const p = { id: 'pr_1', deal: dealSchema.parse({ discountPercent: 10 }), receipt: 'pc_1', asOf: 'x', until: 'y' }; // prettier-ignore
+    await store.approve(a);
+    await store.promise(p);
+    expect([await store.approvals(), await store.promises()]).toEqual([[a], [p]]);
+    expect(await store.approvers()).toEqual([{ email: 'a@example.com', role: 'sales director' }]);
+    const next = amendRecord(await store.rules(), { kind: 'amend', id: 'A', text: 'Discounts above 30% are prohibited.' }, NOW); // prettier-ignore
+    await store.rewrite(next);
+    expect(await store.rules()).toEqual(next);
+    expect(tables.DeskRules).toHaveLength(2);
   });
 });

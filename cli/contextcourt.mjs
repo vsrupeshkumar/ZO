@@ -12083,7 +12083,7 @@ async function answerMcp(o, message) {
 			capabilities: { tools: {} },
 			serverInfo: {
 				name: "contextcourt",
-				version: "0.23.0"
+				version: "0.24.0"
 			}
 		});
 		case "ping": return reply({});

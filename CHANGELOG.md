@@ -7,6 +7,28 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The newest section must match `package.json`; `tests/unit/release.test.ts` checks it, and
 `.github/workflows/release.yml` publishes a GitHub Release when a `vX.Y.Z` tag is pushed.
 
+## [0.24.0] - 2026-12-24
+
+### Added
+
+- **Promises are tracked from the first chat to the saved deal.** A SalesIQ bot promises only what `DESK_OFFERS` allows and today's rules permit
+  (`POST /promise`). A deal that gives the customer less goes to a person.
+- **An approval is for exact terms** (`POST /approve`): one press in Cliq, by a person listed in `DeskApprovers` who did not save the deal. Change 30% to
+  35% and it no longer counts. It works for one deal, and never lifts a ban.
+- **Rules can be changed over HTTP** (`POST /rules`) with a second key, and only by confirming how many past deals and open promises the change breaks.
+  A Zoho Creator form does this.
+- `POST /sweep` lists deals and promises that no longer fit today's rules. A daily Cliq scheduler posts them.
+- `/impact` also lists the promises customers still hold that a new rule would break.
+- `npm run zoho -- story` runs the whole chain over HTTP.
+
+### Fixed
+
+- Anyone who could edit a deal could type "sales director" as its approval. A role with a listed approver now counts only when that person approved.
+
+### Changed
+
+- The Data Store needs three new tables and four new columns on `DeskRulings`. See [setup](docs/zoho/SETUP.md).
+
 ## [0.23.0] - 2026-12-24
 
 ### Added
@@ -475,6 +497,7 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - Jira and Teamwork Graph adapters, Rovo agent, MCP tools.
 - Digest-chained audit ledger; labelled benchmark; tests and CI.
 
+[0.24.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.20.0...v0.21.0

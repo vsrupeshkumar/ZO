@@ -1,0 +1,43 @@
+/*
+ * Zoho SalesIQ > Settings > Bot > Zobot, platform SalesIQ Scripts: the Message Handler.
+ * The bot promises only what DESK_OFFERS allows and today's rules permit, and the desk keeps
+ * the promise. Everything else goes to a colleague. Do not commit the key.
+ */
+deskUrl = "https://YOUR-PROJECT-DOMAIN/server/dealdesk";
+deskKey = "YOUR-DESK-KEY";
+response = Map();
+ask = Map();
+ask.put("conversation",ifnull(visitor.get("active_conversation_id"),"").toString());
+ask.put("text",ifnull(message.get("text"),""));
+headers = Map();
+headers.put("x-desk-key",deskKey);
+headers.put("Content-Type","application/json");
+say = "I will pass you to a colleague.";
+action = "handoff";
+try
+{
+	answer = invokeurl
+	[
+		url :deskUrl + "/promise"
+		type :POST
+		body:ask.toString()
+		headers:headers
+	];
+	answer = answer.toMap();
+	say = ifnull(answer.get("say"),say);
+	action = ifnull(answer.get("action"),action);
+}
+catch (e)
+{
+	info "The deal desk could not be reached.";
+}
+if(action == "promise")
+{
+	response.put("action","reply");
+}
+else
+{
+	response.put("action","forward");
+}
+response.put("replies",{say});
+return response;

@@ -26,6 +26,8 @@ void automation.deal_desk_followup(Int dealId)
 	ask.put("asker","crm");
 	ask.put("recordId",dealId.toString());
 	ask.put("deal",deal);
+	ask.put("name",ifnull(record.get("Deal_Name"),""));
+	ask.put("promises",ifnull(record.get("Customer_Promises"),""));
 	headers = Map();
 	headers.put("x-desk-key",zoho.crm.getOrgVariable("desk_key"));
 	headers.put("Content-Type","application/json");

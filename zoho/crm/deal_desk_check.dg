@@ -5,6 +5,7 @@
  * CRM variables it needs (Setup > Developer Hub > Variables):
  *   desk_url       https://<project domain>/server/dealdesk
  *   desk_key       the same value as DESK_KEY on the Catalyst function
+ *   desk_cliq_owner  e-mail of whoever made the Cliq function approvedeal
  *   desk_currency  your home currency, such as USD. Used when the deal has no Currency field.
  */
 entityMap = crmAPIRequest.toMap().get("record");
@@ -27,6 +28,9 @@ ask = Map();
 ask.put("asker","crm");
 ask.put("recordId",ifnull(entityMap.get("id"),"").toString());
 ask.put("deal",deal);
+ask.put("name",ifnull(entityMap.get("Deal_Name"),""));
+ask.put("promises",ifnull(entityMap.get("Customer_Promises"),""));
+ask.put("owner",zoho.loginuserid);
 headers = Map();
 headers.put("x-desk-key",zoho.crm.getOrgVariable("desk_key"));
 headers.put("Content-Type","application/json");
@@ -49,6 +53,23 @@ try
 	{
 		response.put("status","error");
 		response.put("message",ifnull(answer.get("message"),ifnull(answer.get("error"),"The deal desk could not check this deal.")));
+		// Ask in Cliq, once for these exact terms. If that fails, the deal stays stopped all the same.
+		if(answer.get("canApprove") != null && answer.get("canApprove").toJSONList().size() > 0 && answer.get("askedBefore") != true)
+		{
+			try
+			{
+				button = {"label":"Approve these terms","type":"+","key":answer.get("seal"),"action":{"type":"invoke.function","data":{"name":"approvedeal","owner":zoho.crm.getOrgVariable("desk_cliq_owner")}}};
+				card = Map();
+				card.put("text",ifnull(entityMap.get("Deal_Name"),"A deal") + "\n" + answer.get("message") + "\nCan approve: " + answer.get("canApprove").toJSONList().toString(", "));
+				card.put("card",{"theme":"modern-inline"});
+				card.put("buttons",{button});
+				info zoho.cliq.postToChannel("dealapprovals",card);
+			}
+			catch (e)
+			{
+				info "The approval card could not be posted.";
+			}
+		}
 	}
 }
 catch (e)

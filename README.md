@@ -18,15 +18,16 @@ Now a deal desk for [Zoho](docs/zoho/SUBMISSION.md) CRM, Cliq, Zia Agents and Ca
 ## The Zoho deal desk
 
 A rep or an AI agent offers 30% off. The company's rule says the sales director approves 20% or more. CRM refuses to save the deal and shows
-that rule, word for word. When the rule changes, the desk lists the past deals that no longer hold.
+that rule, word for word. The director approves in Cliq, for those exact terms: change 30% to 35% and the approval no longer counts. What the
+website bot promised a customer is held against the deal too. Before a rule changes, the desk lists the past deals and the promises it breaks.
 
-![Product flow: CRM, a Zia agent and Cliq ask a Catalyst function, which answers block, ask or allow](docs/zoho/flow.svg)
+![Product flow: SalesIQ promises, CRM checks, Cliq approves, Creator changes a rule and a daily sweep looks back, all through one Catalyst function](docs/zoho/flow.svg)
 
 ```bash
-npm ci && npm run zoho
+npm ci && npm run zoho -- story
 ```
 
-That sends 14 sample deals to the desk over HTTP, and all 14 go the way we said they should. Rules can be worded the way companies word them: of 26
+That follows one customer through all of it. `npm run zoho` sends 14 sample deals to the desk over HTTP, and all 14 go the way we said they should. Rules can be worded the way companies word them: of 26
 wordings kept aside to test it, 22 are applied, 4 go to a person and none is ignored. It ran on this
 code locally, **not on Zoho yet**. [What is real, the limits and the demo script](docs/zoho/SUBMISSION.md) · [Set it up](docs/zoho/SETUP.md)
 
@@ -744,10 +745,11 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 ## Releases
 
-Current: **v0.23.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
+Current: **v0.24.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date       | Headline                                                                              |
 | ------- | ---------- | ------------------------------------------------------------------------------------- |
+| 0.24.0  | 2026-12-24 | Promises tracked from first chat to saved deal, and approvals tied to exact terms      |
 | 0.23.0  | 2026-12-24 | The deal desk reads rules in everyday wording, and never skips one it cannot read     |
 | 0.22.0  | 2026-12-24 | A deal desk for Zoho CRM, Cliq, Zia Agents and Catalyst                              |
 | 0.21.0  | 2026-12-24 | `init`: hold Claude Code to your written rules before each edit and command           |

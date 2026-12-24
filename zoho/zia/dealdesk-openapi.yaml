@@ -33,6 +33,13 @@ paths:
                 recordId:
                   type: string
                   description: The CRM id of the deal, if there is one.
+                name:
+                  type: string
+                  description: The name of the deal on the CRM record. An approval is tied to it.
+                promises:
+                  type: array
+                  items: { type: string }
+                  description: 'Promise references the customer gives, such as pr_0123456789ab'
                 deal:
                   type: object
                   properties:
