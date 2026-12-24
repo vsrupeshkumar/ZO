@@ -68,6 +68,40 @@ paths:
                   receipt: { type: string }
         '400': { description: The request could not be read }
         '401': { description: The key is missing or wrong }
+  /rehearse:
+    post:
+      operationId: rehearseDeluge
+      summary: Crash-test a Deluge script before it is saved
+      description: >-
+        Call this with every Deluge function you write or change, before you give it to anybody. It runs the script in a model
+        of Zoho, breaks it at every call and runs it again. If action is "block", do not hand over the script: use fix.script
+        if there is one, tell the person what fix.setup asks for and what is stillOpen, and test your own corrections the same way.
+        If action is "ask", say that the records were guessed or the test was cut short.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [script]
+              properties:
+                script: { type: string, description: The whole Deluge function }
+                scenario:
+                  type: object
+                  description: 'The records it starts from, such as {"given":{"dealId":1},"records":{"crm.Deals":[{"id":1,"Stage":"Closed Won"}]}}. Left out, they are guessed.'
+      responses:
+        '200':
+          description: What went wrong, and a safer version if one was proven
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  action: { type: string, enum: [block, ask, allow] }
+                  message: { type: string }
+                  findings: { type: array, items: { type: object } }
+                  fix: { type: object, nullable: true }
+        '422': { description: 'The script uses something the lab cannot run. The line is named, and nothing was tested.' }
 components:
   securitySchemes:
     deskKey:

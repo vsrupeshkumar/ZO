@@ -1,4 +1,4 @@
-# Set up the deal desk in Zoho
+# Set up the lab and the deal desk in Zoho
 
 Do this in the Zoho One test account you get after registering. Status of each part is in
 [SUBMISSION.md](SUBMISSION.md#what-is-real-and-what-is-not-yet). Nothing here has been installed in a Zoho account yet, so expect to adjust a step.
@@ -13,7 +13,7 @@ npm ci
 npm run zoho -- serve
 ```
 
-It starts the desk with the sample rules and prints a `curl` line to try.
+It starts the desk with the sample rules and prints a `curl` line to try. It also prints the address of the lab: open it, enter the key and press **Break it**.
 
 Follow one customer through the whole chain:
 
@@ -71,7 +71,7 @@ everything but `/health`. Two more are optional:
 - `DESK_OFFERS`: the most the website bot may promise, such as `10% off, net 30`. Without it, the bot promises nothing.
 - `DESK_OWNER_KEY`: another long random value, for whoever may change rules. Without it, rules change only in the Data Store.
 
-The page is at `/app/`, the function at `/server/dealdesk`.
+The page is at `/app/`, the function at `/server/dealdesk` and the lab at `/server/dealdesk/lab`. Anyone can open the lab's page, but it runs nothing without the key.
 
 Check the deployed desk with every sample deal, before you fill `DeskApprovers`: the samples carry typed approvals. This also rewrites `docs/zoho/run.json`, and the page then says the run was made on Catalyst:
 
@@ -89,7 +89,9 @@ DESK_URL=https://YOUR-PROJECT-DOMAIN/server/dealdesk DESK_KEY=YOUR-KEY npm run z
 3. Add the CRM variables `desk_url`, `desk_key`, `desk_cliq_owner` and `desk_currency`.
 4. Add a validation rule on Deals, "Using function", with `zoho/crm/deal_desk_check.dg`. Function rules need the Enterprise edition or above.
    Make it run whenever a term or the approvals change, not only the discount.
-5. Add a workflow rule on create and edit with `zoho/crm/deal_desk_followup.dg`.
+5. On Tasks, add a single-line field `Once_Key` and tick "Do not allow duplicate values". It keeps an edited deal from getting the same task again.
+   We have not confirmed that Tasks offers that tick box. If it does not, make the reminder in a custom module that does.
+   Then add a workflow rule on create and edit with `zoho/crm/deal_desk_followup.dg`.
 6. Import `zoho/sample-data/deals.csv` and leave out its last two columns, `Asker` and `Expected_Action`.
    Import before step 4, or the deals that break a rule may be refused.
 

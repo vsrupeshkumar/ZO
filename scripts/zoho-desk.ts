@@ -204,6 +204,7 @@ async function serve() {
   const key = process.env.DESK_KEY || randomBytes(12).toString('hex');
   const { url } = await listen(key, Number(process.env.PORT) || 8788);
   console.log(`The deal desk is at ${url}, with the sample rules in memory. Its key for this run: ${key}\n`);
+  console.log(`Crash-test a Deluge function in your browser: ${url}/lab\n`);
   console.log(
     `curl -s ${url}/check -H 'x-desk-key: ${key}' -H 'content-type: application/json' \\\n` +
       `  -d '{"asker":"crm","recordId":"DEAL-1001","deal":{"amount":18000,"currency":"USD","discountPercent":30}}'`,

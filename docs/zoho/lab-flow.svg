@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 560" font-family="Inter, Arial, sans-serif" font-size="16" fill="#1f2328">
+  <title>ContextCourt lab: a Deluge function is broken, repaired and proven before it goes live</title>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6472"/></marker></defs>
+  <rect width="1300" height="560" fill="#fff"/>
+  <text x="30" y="46" font-size="25" font-weight="700">ContextCourt lab: break it here, so it does not break in Zoho</text>
+  <rect x="30" y="84" width="230" height="150" rx="12" fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5"/><text x="46" y="116" font-size="18" font-weight="700">1  Write</text><text x="46" y="148" font-size="15">A Deluge function, from</text><text x="46" y="172" font-size="15">a developer or a Zia agent</text><text x="46" y="196" font-size="15">(page, command or API)</text>
+  <path d="M262 159H278" stroke="#5b6472" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="280" y="84" width="230" height="150" rx="12" fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5"/><text x="296" y="116" font-size="18" font-weight="700">2  Rehearse</text><text x="296" y="148" font-size="15">It runs in memory against</text><text x="296" y="172" font-size="15">a model of CRM, Books,</text><text x="296" y="196" font-size="15">Creator, Desk and more</text>
+  <path d="M512 159H528" stroke="#5b6472" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="530" y="84" width="230" height="150" rx="12" fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5"/><text x="546" y="116" font-size="18" font-weight="700">3  Break it</text><text x="546" y="148" font-size="15">At every call: refused, lost,</text><text x="546" y="172" font-size="15">answer lost, stopped. Run</text><text x="546" y="196" font-size="15">again, and twice at once</text>
+  <path d="M762 159H778" stroke="#5b6472" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="780" y="84" width="230" height="150" rx="12" fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5"/><text x="796" y="116" font-size="18" font-weight="700">4  Repair</text><text x="796" y="148" font-size="15">Add a key, a lookup or a</text><text x="796" y="172" font-size="15">check. Keep it only if the</text><text x="796" y="196" font-size="15">same tests then go better</text>
+  <path d="M1012 159H1028" stroke="#5b6472" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="1030" y="84" width="230" height="150" rx="12" fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5"/><text x="1046" y="116" font-size="18" font-weight="700">5  Save in Zoho</text><text x="1046" y="148" font-size="15">With the proof, the fields</text><text x="1046" y="172" font-size="15">to add first, and what</text><text x="1046" y="196" font-size="15">is still open</text>
+  <rect x="30" y="268" width="1240" height="120" rx="14" fill="#262a31"/>
+  <g fill="#fff"><text x="56" y="306" font-size="19" font-weight="700">What the sample function did: invoice a won deal of 18,000</text>
+  <text x="56" y="338">As written, 66 of 79 failures left records wrong: a second invoice, missing tasks, nobody told.</text>
+  <text x="56" y="368" fill="#a9c7ff">With the fix, 8 of 99. All 8 are two runs at the same moment, which Books alone cannot stop. The report says so.</text></g>
+  <rect x="30" y="414" width="1240" height="112" rx="12" fill="#f4f5f7" stroke="#8a93a1" stroke-width="1.5"/>
+  <text x="56" y="448" font-weight="700">One Zoho Catalyst function serves it: GET /lab for people, POST /rehearse for Zia Agents and other tools</text>
+  <text x="56" y="476" font-size="15">No real record is touched and no model is asked. The same script and the same records always give the same answer.</text>
+  <text x="56" y="502" font-size="15">The deal desk beside it holds what the automations write to the company's own rules.</text>
+</svg>

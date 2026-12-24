@@ -1,0 +1,25 @@
+{
+  "about": "A deal with a note that a person must decide on, saved and then edited",
+  "given": { "dealId": "770000000000001" },
+  "variables": { "desk_url": "https://desk.example.com", "desk_key": "key", "desk_currency": "USD" },
+  "records": {
+    "crm.Deals": [
+      {
+        "id": "770000000000001",
+        "Deal_Name": "Acme renewal",
+        "Amount": 18000,
+        "Currency": "USD",
+        "Deal_Desk_Notes": "They want the logo on our site"
+      }
+    ]
+  },
+  "web": [
+    {
+      "url": "https://desk.example.com/check",
+      "method": "POST",
+      "repeats": "safe",
+      "reply": { "action": "ask", "receipt": "rc_1", "message": "A person has to look at the note." }
+    }
+  ],
+  "unique": { "crm.Tasks": ["Once_Key"] }
+}

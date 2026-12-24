@@ -3,11 +3,15 @@
  * Argument: dealId (Deals - Deal Id).
  *
  * A validation rule can only save or refuse. When the desk says a person must
- * decide, this makes that a task on the deal. Uses the same CRM variables as deal_desk_check.
+ * decide, this makes that a task on the deal, once for each ruling. Uses the same CRM variables as deal_desk_check.
  */
 void automation.deal_desk_followup(Int dealId)
 {
 	record = zoho.crm.getRecordById("Deals",dealId);
+	if(record.get("id") == null)
+	{
+		throw "Could not read the deal: " + record;
+	}
 	currencyCode = ifnull(record.get("Currency"),"");
 	if(currencyCode == "")
 	{
@@ -39,6 +43,10 @@ void automation.deal_desk_followup(Int dealId)
 		headers:headers
 	];
 	answer = answer.toMap();
+	if(answer.get("action") == null)
+	{
+		throw "The deal desk did not check this deal: " + answer;
+	}
 	if(answer.get("action") == "ask")
 	{
 		task = Map();
@@ -46,6 +54,12 @@ void automation.deal_desk_followup(Int dealId)
 		task.put("Description",answer.get("message"));
 		task.put("What_Id",dealId);
 		task.put("$se_module","Deals");
-		info zoho.crm.createRecord("Tasks",task);
+		// This runs on every edit. The key is the same until the ruling changes, and CRM refuses a second task with it.
+		task.put("Once_Key",zoho.encryption.md5("Tasks|" + dealId + "|" + answer.get("receipt")));
+		saved = zoho.crm.createRecord("Tasks",task);
+		if(saved.get("id") == null && saved.get("code") != "DUPLICATE_DATA")
+		{
+			throw "Could not make the task: " + saved;
+		}
 	}
 }

@@ -6,6 +6,8 @@
  *   scan [dir] [--all] [--json] [--limit n] [--html file]    the rules in AGENTS.md and the like, and which past changes broke them
  *   guard [dir] --base <ref> [--markdown] [--github]    check this branch against the rules at the base; exit 2 on a break
  *   init [dir]                  add the hook and the workflow to a repository; never writes over anything
+ *   rehearse <file.dg|dir> [--with scenario.json] [--fix new.dg] [--html file] [--json]
+ *                               crash-test a Zoho Deluge script; exit 2 if a failure leaves records wrong, 4 if it could not be run
  *   hook                        Claude Code PreToolUse hook (event on stdin): stops an edit or a command that breaks a rule
  *
  * On a shared record. Needs MEKO_MCP_URL and MEKO_TOKEN; the datapack is MEKO_DATAPACK, or contextcourt-decisions.
@@ -23,8 +25,8 @@
  *   hook                        the same hook on ExitPlanMode: checks the plan
  *   mcp                         MCP server on stdio
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -53,6 +55,9 @@ import {
   many,
   scanWords,
 } from '../src/scan/words';
+import { labWords, runLab, scenarioSchema, whyNot } from '../src/zoho/lab/lab';
+import { serious } from '../src/zoho/lab/rehearse';
+import { LAB_MARK, labHtml } from '../src/zoho/lab/report';
 
 const say = (s: string) => process.stdout.write(`${s}\n`);
 const EXIT = { CLEAR: 0, STOP: 2, REVIEW: 3, UNCHECKED: 4 } as const;
@@ -113,6 +118,58 @@ async function onRepo(command: string, args: string[]): Promise<number> {
   return 0;
 }
 
+/** Crash-tests one Deluge script, or every one in a folder. */
+function rehearseScripts(args: string[]): number {
+  const o = options(args, ['with', 'fix', 'html'], ['json']);
+  const [one, fix, html] = [o.with, o.fix, o.html].map((v) => (v === undefined ? null : String(v)));
+  const folder = statSync(o.dir).isDirectory();
+  const files = folder
+    ? globSync('**/*.dg', { cwd: o.dir, exclude: (f) => f === 'node_modules' })
+        .map((f) => join(o.dir, f))
+        .sort()
+    : [o.dir];
+  if (!files.length) throw new Error(`There is no .dg file in ${o.dir}.`);
+  if (folder && (one || fix || html))
+    throw new Error('--with, --fix and --html take one script, not a folder.');
+  if (fix && existsSync(fix)) throw new Error(`${fix} is there already, so it was left alone.`);
+  if (html && existsSync(html) && !readFileSync(html, 'utf8').startsWith(LAB_MARK))
+    throw new Error(`${html} is there already and is not a report, so it was left alone.`);
+  let worst: number = EXIT.CLEAR;
+  const all: unknown[] = [];
+  for (const file of files) {
+    const script = readFileSync(file, 'utf8');
+    const beside = file.replace(/\.dg$/, '.json');
+    const from = one ?? (beside !== file && existsSync(beside) ? beside : null);
+    try {
+      const scenario = from ? scenarioSchema.parse(JSON.parse(readFileSync(from, 'utf8'))) : undefined;
+      const r = runLab(script, scenario);
+      all.push({
+        file,
+        guessed: r.guessed,
+        ...r.rehearsal,
+        tries: undefined,
+        ...(r.repair ? { fix: { ...r.repair, before: undefined } } : {}),
+      });
+      if (!o.json) say(`${labWords(file, r)}\n`);
+      if (r.rehearsal.findings.some(serious)) worst = EXIT.STOP;
+      if (html) writeFileSync(html, labHtml(basename(file), script, r));
+      if (fix && r.repair) writeFileSync(fix, r.repair.script);
+      if (fix) process.stderr.write(r.repair ? `The safer version is in ${fix}.\n` : 'No fix was written.\n');
+      if (html)
+        process.stderr.write(`Report written to ${html}. It holds the script and the scenario's names.\n`);
+    } catch (e) {
+      const why = whyNot(e) ?? (e instanceof z.ZodError ? `${from}: ${z.prettifyError(e)}` : null);
+      if (why === null) throw e;
+      all.push({ file, notTested: why });
+      if (!o.json) say(`${file}: NOT TESTED. ${why}\n`);
+      // A script nobody could test must not pass for a tested one.
+      if (worst === EXIT.CLEAR) worst = EXIT.UNCHECKED;
+    }
+  }
+  if (o.json) say(JSON.stringify(all, null, 2));
+  return worst;
+}
+
 const DID = { made: 'Added  ', changed: 'Changed', kept: 'As it was' } as const;
 async function start(dir: string): Promise<number> {
   const self = fileURLToPath(import.meta.url);
@@ -159,6 +216,7 @@ async function recordRules(dir: string): Promise<number> {
 async function main(): Promise<number> {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'scan' || command === 'guard' || command === 'init') return onRepo(command, args);
+  if (command === 'rehearse') return rehearseScripts(args);
   let event: unknown;
   if (command === 'hook') {
     try {
@@ -321,6 +379,7 @@ async function main(): Promise<number> {
         'On any git repository, with nothing to set up:\n' +
           '  contextcourt scan [dir]                 which of your written rules past changes broke\n' +
           '  contextcourt guard [dir] --base <ref>   check this branch against them; exit 2 on a break\n' +
+          '  contextcourt rehearse <file.dg|dir>     crash-test a Zoho Deluge script; exit 2 if a failure leaves records wrong\n' +
           '  contextcourt init [dir]                 hold Claude Code and pull requests to them from now on\n' +
           'On a shared record in Meko: record, check, pr, why, resume, audit, preview, change, recall, hook, mcp.\n',
       );

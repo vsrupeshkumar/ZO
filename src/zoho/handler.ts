@@ -3,6 +3,7 @@
  * of the local server. CRM, Cliq and Zia Agents all call the same routes.
  *
  *   GET  /health    no key: is it up
+ *   GET  /lab       no key: the page to paste a Deluge function into
  *   POST /check     rule on a deal or a plan, and keep the ruling
  *   GET  /rulings   the latest rulings
  *   GET  /rules     how the desk reads each rule, and which ones it cannot apply
@@ -11,6 +12,7 @@
  *   POST /approve   one person's approval, tied to the exact terms they saw
  *   POST /promise   what the website bot may tell a customer, kept so the deal can be held to it
  *   POST /sweep     which deals and promises no longer fit today's rules; stores nothing
+ *   POST /rehearse  crash-test a Deluge script before it goes live; runs it in a model of Zoho, touches nothing
  *
  * Every other route needs the key in `x-desk-key`. With no key configured the
  * desk refuses to answer: an open endpoint would show anyone the rules.
@@ -22,6 +24,10 @@ import { buildPlanEvidence } from '../core/planCheck';
 import { TENANT, amendRecord, inForce, type Amendment, type DecisionOnRecord } from '../meko/record';
 import { dealSchema, type Deal } from './deal';
 import { ruleAtDesk, type DeskRuling } from './desk';
+import { findingWords, runLab, scenarioSchema, verdictWords, whyNot } from './lab/lab';
+import { LAB_CSP, LAB_PAGE } from './lab/page';
+import { serious } from './lab/rehearse';
+import { labHtml } from './lab/report';
 import { readRule } from './reader';
 import {
   PROMISE_DAYS,
@@ -96,6 +102,50 @@ const promiseBody = z
   .object({ conversation: z.string().trim().min(1).max(100), text: z.string().trim().min(1).max(2000) })
   .strict();
 const changeBody = z.object({ change: impactBody, seen: z.number().int().min(0) }).strict();
+
+const rehearseBody = z
+  .object({
+    script: z.string().min(1).max(30_000),
+    scenario: scenarioSchema.optional(),
+    page: z.boolean().default(false),
+  })
+  .strict();
+/** The function has 30 seconds in all, and finding and fixing each take a turn. */
+const LAB_TIME = 6_000;
+
+/** For a person, or an agent that writes Deluge: is this safe to put live, and if not, what is. */
+function crashTest(body: unknown) {
+  const { script, scenario, page } = parsed(rehearseBody, body);
+  try {
+    const result = runLab(script, scenario, { most: 1500, time: LAB_TIME });
+    const { rehearsal: r, repair, guessed } = result;
+    return {
+      // A guessed scenario, or a test cut short, is no reason to say yes.
+      action: r.bad ? 'block' : r.skipped || guessed || r.caught.length ? 'ask' : 'allow',
+      message: verdictWords(r),
+      guessed,
+      caught: r.caught,
+      tried: r.tried,
+      skipped: r.skipped,
+      bad: r.bad,
+      findings: r.findings.map((f) => ({ ...f, serious: serious(f), message: findingWords(f) })),
+      fix: repair && {
+        script: repair.script,
+        changes: repair.changes,
+        setup: repair.setup,
+        tried: repair.after.tried,
+        skipped: repair.after.skipped,
+        bad: repair.after.bad,
+        stillOpen: repair.after.findings.filter(serious).map(findingWords),
+      },
+      ...(page ? { page: labHtml('Your function', script, result) } : {}),
+    };
+  } catch (e) {
+    const why = whyNot(e);
+    if (why) throw new Refused(422, `Not tested. ${why}`);
+    throw e;
+  }
+}
 
 const EVERY = Number.MAX_SAFE_INTEGER;
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -481,11 +531,21 @@ export function createDesk(o: DeskOptions) {
       const path = (req.url ?? '/').split('?')[0]!.replace(/\/+$/, '') || '/';
       const route = `${req.method} ${path}`;
       if (route === 'GET /health') return send(200, { ok: true });
+      if (route === 'GET /lab') {
+        res.writeHead(200, {
+          'content-type': 'text/html; charset=utf-8',
+          'content-security-policy': LAB_CSP,
+          'x-content-type-options': 'nosniff',
+          'referrer-policy': 'no-referrer',
+        });
+        return void res.end(LAB_PAGE);
+      }
       if (!o.key) throw new Refused(503, 'The desk has no key yet. Set DESK_KEY on the function.');
       const given = req.headers['x-desk-key'];
       if (typeof given !== 'string' || !sameKey(given, o.key))
         throw new Refused(401, 'The desk key is missing or wrong.');
       const now = o.now?.() ?? new Date();
+      if (route === 'POST /rehearse') return send(200, crashTest(await bodyOf(req)));
       const store = o.open();
       if (route === 'POST /check') return send(200, await check(store, await bodyOf(req), now));
       if (route === 'POST /impact') {
