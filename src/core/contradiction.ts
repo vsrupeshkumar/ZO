@@ -663,8 +663,9 @@ function typedValue(raw: string): TypedValue | null {
     return Number.isNaN(t) ? null : { kind: `date${/\d{4}/.test(v) ? '' : '-no-year'}`, value: t };
   }
   const m =
-    v.match(/^([$€£]\s?)?(\d[\d,]*(?:\.\d+)?)\s*(k|m|thousand|million)?(?![a-z\d])\s*(.*)$/) ??
-    v.match(/^()(\d[\d,]*(?:\.\d+)?)()\s*(.*)$/);
+    v.match(
+      /^([$€£₹]\s?)?(\d[\d,]*(?:\.\d+)?)\s*(k|m|thousand|million|lakhs?|crores?)?(?![a-z\d])\s*(.*)$/,
+    ) ?? v.match(/^()(\d[\d,]*(?:\.\d+)?)()\s*(.*)$/);
   if (!m) return null;
   const n = parseAmount(`${m[2]}${m[3] ?? ''}`);
   if (n === null) return null;
@@ -676,7 +677,7 @@ function typedValue(raw: string): TypedValue | null {
       value: n * base.factor,
       loose: base.unit === 'byte' || /month|year/.test(rest),
     };
-  return { kind: `n:${rest.replace(/^(?:usd|eur|gbp|dollars|euros|pounds)\b\s*/, '')}`, value: n };
+  return { kind: `n:${rest.replace(/^(?:usd|eur|gbp|inr|dollars|euros|pounds|rupees)\b\s*/, '')}`, value: n };
 }
 
 /** Values verify a conflict only when both are the same kind of thing. */

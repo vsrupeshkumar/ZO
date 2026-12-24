@@ -1,0 +1,59 @@
+/*
+ * Zoho CRM, Deals module: a validation rule "Using function", category Validation Rule.
+ * It runs on the server when a deal is saved. A deal that breaks a rule is not saved.
+ *
+ * CRM variables it needs (Setup > Developer Hub > Variables):
+ *   desk_url       https://<project domain>/server/dealdesk
+ *   desk_key       the same value as DESK_KEY on the Catalyst function
+ *   desk_currency  your home currency, such as USD. Used when the deal has no Currency field.
+ */
+entityMap = crmAPIRequest.toMap().get("record");
+response = Map();
+currencyCode = ifnull(entityMap.get("Currency"),"");
+if(currencyCode == "")
+{
+	currencyCode = zoho.crm.getOrgVariable("desk_currency");
+}
+deal = Map();
+deal.put("amount",ifnull(entityMap.get("Amount"),""));
+deal.put("currency",currencyCode);
+deal.put("discountPercent",ifnull(entityMap.get("Discount_Percent"),""));
+deal.put("refundAmount",ifnull(entityMap.get("Refund_Amount"),""));
+deal.put("paymentTermsDays",ifnull(entityMap.get("Payment_Terms_Days"),""));
+deal.put("contractMonths",ifnull(entityMap.get("Contract_Months"),""));
+deal.put("approvals",ifnull(entityMap.get("Approvals"),""));
+deal.put("notes",ifnull(entityMap.get("Deal_Desk_Notes"),""));
+ask = Map();
+ask.put("asker","crm");
+ask.put("recordId",ifnull(entityMap.get("id"),"").toString());
+ask.put("deal",deal);
+headers = Map();
+headers.put("x-desk-key",zoho.crm.getOrgVariable("desk_key"));
+headers.put("Content-Type","application/json");
+try
+{
+	answer = invokeurl
+	[
+		url :zoho.crm.getOrgVariable("desk_url") + "/check"
+		type :POST
+		body:ask.toString()
+		headers:headers
+	];
+	answer = answer.toMap();
+	action = ifnull(answer.get("action"),"");
+	if(action == "allow" || action == "ask")
+	{
+		response.put("status","success");
+	}
+	else
+	{
+		response.put("status","error");
+		response.put("message",ifnull(answer.get("message"),ifnull(answer.get("error"),"The deal desk could not check this deal.")));
+	}
+}
+catch (e)
+{
+	response.put("status","error");
+	response.put("message","The deal desk could not be reached, so this deal was not checked. Try again.");
+}
+return response.toString();

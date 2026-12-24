@@ -7,6 +7,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The newest section must match `package.json`; `tests/unit/release.test.ts` checks it, and
 `.github/workflows/release.yml` publishes a GitHub Release when a `vX.Y.Z` tag is pushed.
 
+## [0.22.0] - 2026-12-24
+
+### Added
+
+- **A deal desk for Zoho** ([what it does](docs/zoho/SUBMISSION.md), [setup](docs/zoho/SETUP.md)): a Catalyst function that holds a CRM deal, or a plan in
+  plain words, against the company's rules. It answers block, ask or allow and quotes the rule. `/impact` lists the past deals a changed rule touches.
+- Files for a CRM validation rule and workflow, a Cliq command and a Zia Agents tool. They have not been run inside Zoho yet.
+- Sample rules and deals, and `npm run zoho`, which sends them to the desk and records the run. The dashboard opens on it.
+
+### Changed
+
+- The engine reads "20% or more", "of 30%", and terms "of 90 days". It reads rupees, lakh and crore, and never compares them with another currency.
+- The landing page and the dashboard speak about deals. The layout and the Meko runs are the same.
+
 ## [0.21.0] - 2026-12-24
 
 ### Added
@@ -444,6 +458,7 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - Jira and Teamwork Graph adapters, Rovo agent, MCP tools.
 - Digest-chained audit ledger; labelled benchmark; tests and CI.
 
+[0.22.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.18.0...v0.19.0

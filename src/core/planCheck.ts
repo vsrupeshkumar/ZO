@@ -139,6 +139,7 @@ const SAME_WORD: ReadonlyArray<[RegExp, string]> = [
   [/^(?:\$|usd|dollars?)$/, 'usd'],
   [/^(?:€|eur|euros?)$/, 'eur'],
   [/^(?:£|gbp|pounds?)$/, 'gbp'],
+  [/^(?:₹|inr|rupees?)$/, 'inr'],
   [/^(?:%|percent)$/, 'percent'],
 ];
 const stem = (w: string) =>
@@ -169,7 +170,7 @@ const withoutBound = (p: Proposition): string => {
   if (!p.condition) return p.originalText;
   const phrase = extractCondition(p.originalText)?.phrase;
   if (!phrase) return p.originalText;
-  const currency = phrase.match(/[$€£]|\b(?:usd|eur|gbp|dollars|euros|pounds)\b/i)?.[0] ?? '';
+  const currency = phrase.match(/[$€£₹]|\b(?:usd|eur|gbp|inr|dollars|euros|pounds|rupees)\b/i)?.[0] ?? '';
   return p.originalText.replace(phrase, ` ${currency} `).replace(BOUND_WORDS, ' ');
 };
 /**
@@ -239,7 +240,7 @@ function summaryFor(
 
 /** "Set the approval threshold for refunds to $5,000" states a threshold as surely as "is $5,000" does. */
 const SETS_THRESHOLD =
-  /\b(?:set|raise|lower|change|keep|move|bump|reduce|increase)\s+(?:the\s+)?(?:second[- ]|additional\s+)?(approval\s+(?:threshold|limit))\s+(?:for|of|on)\s+([^;:,]+?)\s+(?:to|at)\s+([$€£]?\s?\d[\d,.]*(?:\s?(?:k|m)\b)?)/i;
+  /\b(?:set|raise|lower|change|keep|move|bump|reduce|increase)\s+(?:the\s+)?(?:second[- ]|additional\s+)?(approval\s+(?:threshold|limit))\s+(?:for|of|on)\s+([^;:,]+?)\s+(?:to|at)\s+([$€£₹]?\s?\d[\d,.]*(?:\s?(?:k|m|lakhs?|crores?)\b)?)/i;
 const asStatement = (sentence: string): string | null => {
   const m = SETS_THRESHOLD.exec(sentence);
   return m && `The ${m[1]} for ${m[2]} is ${m[3]!.replace(/[.,]+$/, '')}.`;

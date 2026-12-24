@@ -1,5 +1,5 @@
 /**
- * Meko Court: "why did the agent do that?" from the recorded court runs. The
+ * Deal Desk and Meko Court: "why did the agent do that?" from the recorded court runs. The
  * landing hero opens it; a run can be switched; each plan explains its
  * verdict with both sides quoted, a receipt and a replay; the maths and
  * physics run shows how a ruling changed across dated eras of the record.
@@ -7,7 +7,7 @@
 import { expect, test } from '@playwright/test';
 import { enterApp } from './gate';
 
-test('the landing hero leads to the Meko Court, with no sign-in', async ({ page }) => {
+test('the landing hero leads to the deal desk, with no sign-in', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => {
     localStorage.clear();
@@ -15,7 +15,7 @@ test('the landing hero leads to the Meko Court, with no sign-in', async ({ page 
   });
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('We show');
-  await page.getByRole('button', { name: 'Ask why in the Meko Court' }).first().click();
+  await page.getByRole('button', { name: 'See why a deal was stopped' }).first().click();
   await expect(page).toHaveURL(/#\/app\/meko$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Why did the agent');
 });
@@ -27,6 +27,9 @@ test('Meko Court: summary, docket, a ruling explained, run switch, Planck timeli
     if (m.type() === 'error') errors.push(m.text());
   });
   await enterApp(page, 'meko');
+
+  // The deal desk opens first; the team run is one switch away.
+  await page.getByRole('button', { name: /Northwind team decisions/ }).click();
 
   // Summary of the team run.
   const summary = page.getByRole('region', { name: 'Run summary' });
@@ -85,8 +88,46 @@ test('Meko Court: summary, docket, a ruling explained, run switch, Planck timeli
   expect(errors).toEqual([]);
 });
 
+test('Deal Desk: a deal stopped, the rule quoted, and a changed rule flips a past deal', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.goto('/#/app/meko');
+  await expect(page.getByRole('button', { name: /Zoho deal desk/ })).toHaveAttribute('aria-pressed', 'true');
+  const summary = page.getByRole('region', { name: 'Run summary' });
+  await expect(summary).toContainText('deals stopped');
+  await expect(summary).toContainText('Missed: DEAL-1014');
+  await expect(page.locator('.run-meta')).toContainText(/not on Zoho|on Zoho Catalyst/);
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(14);
+
+  await page.getByRole('button', { name: 'Why DEAL-1004: Stop' }).click();
+  const why = page.getByRole('complementary');
+  await expect(why).toContainText('Discounts above 40% are prohibited.');
+  await expect(why).not.toContainText('Meko');
+  await why.getByRole('button', { name: 'Replay it now' }).click();
+  await expect(why.getByRole('status')).toContainText('Replayed just now in your browser: same verdict');
+
+  const own = page.getByRole('status', { name: 'Your ruling' });
+  await page.getByRole('button', { name: 'Follows one' }).click();
+  await expect(own).toContainText('Agrees with RULE-102');
+
+  const flips = page.getByRole('status', { name: 'What flips' });
+  await page.getByRole('button', { name: 'Reword one' }).click();
+  await page.getByLabel('Decision to change').selectOption('RULE-102');
+  await page
+    .getByRole('textbox', { name: 'Words of the decision' })
+    .fill('Discounts of 12% or more must be approved by the sales director.');
+  await page.getByRole('button', { name: 'See what flips' }).click();
+  await expect(flips).toContainText('1 of 14 past rulings would flip');
+  await expect(flips).toContainText('DEAL-1003');
+  expect(errors).toEqual([]);
+});
+
 test('a visitor rules on their own plan and sees what a changed decision flips', async ({ page }) => {
   await page.goto('/#/app/meko');
+  await page.getByRole('button', { name: /Northwind team decisions/ }).click();
   const own = page.getByRole('status', { name: 'Your ruling' });
   await page.getByRole('textbox', { name: 'Your plan' }).fill('The ledger service is owned by @zoe.');
   await page.getByRole('button', { name: 'Rule on it' }).click();

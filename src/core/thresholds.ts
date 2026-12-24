@@ -40,7 +40,7 @@ function floorOf(p: Proposition): Floor | null {
   }
   // "The approval threshold is $5,000": an amount in dollars, or nothing to compare.
   if (FLOOR_VALUE.test(p.predicate) && /^\d+(?:\.\d+)?$/.test(p.object))
-    return /[€£]|\b(?:eur|euros?|gbp|pounds?)\b/i.test(p.originalText)
+    return /[€£₹]|\b(?:eur|euros?|gbp|pounds?|inr|rupees?)\b/i.test(p.originalText)
       ? null
       : { condition: `amount >= ${p.object}`, loose: true };
   return null;
@@ -103,13 +103,9 @@ const money = (n: number, unit?: string) => {
     minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
     maximumFractionDigits: 2,
   });
-  return unit === 'eur'
-    ? `€${digits}`
-    : unit === 'gbp'
-      ? `£${digits}`
-      : unit
-        ? `${digits} ${unit}`
-        : `$${digits}`;
+  const sign = { eur: '€', gbp: '£', inr: '₹' }[unit ?? ''];
+  if (sign) return `${sign}${digits}`;
+  return unit === '%' ? `${digits}%` : unit ? `${digits} ${unit}` : `$${digits}`;
 };
 
 /** Whether a claim says from which amount something needs approval. Nothing else can be in a floor conflict. */

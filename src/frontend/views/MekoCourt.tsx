@@ -1,11 +1,11 @@
 /**
- * Meko Court: "why did the agent do that?" answered from the record.
+ * The deal desk and the Meko Court: "why did the agent do that?" answered from the record.
  *
- * Coding agents (claude-code, cursor, codex) submit plans. The court searches
+ * The Zoho run holds deals against a company's rules. In the other two, coding agents (claude-code, cursor, codex) submit plans. The court searches
  * the Meko datapack (context_search) for the decisions on record, rules STOP,
  * REVIEW, CLEAR or UNCHECKED, remembers the ruling (memory_add, promote),
  * stores a receipt (artifact_put) and replays every ruling from its trace.
- * This view reads the two recorded runs, re-runs them on request, and explains each ruling in plain
+ * This view reads the recorded runs, re-runs them on request, and explains each ruling in plain
  * words: the plan, what it was checked against, both sides of any conflict,
  * the receipt and the replay. For the maths and physics run it also shows
  * how the same plan was judged in each dated era of the record.
@@ -37,7 +37,7 @@ import {
 const VERDICTS: Verdict[] = ['STOP', 'REVIEW', 'CLEAR', 'UNCHECKED'];
 
 export function MekoCourt() {
-  const [runId, setRunId] = useState<RunInfo['id']>('team');
+  const [runId, setRunId] = useState<RunInfo['id']>('zoho');
   const info = RUNS.find((r) => r.id === runId) ?? RUNS[0]!;
   const run = info.data;
   const [filter, setFilter] = useState<Verdict | 'ALL'>('ALL');
@@ -76,13 +76,13 @@ export function MekoCourt() {
         <span className="view-icon">
           <Icon name="meko" size={22} />
         </span>
-        <div className="eyebrow">Meko Court · show your work</div>
+        <div className="eyebrow">Deal Desk · show your work</div>
         <h1>
           Why did the agent <em>do that?</em>
         </h1>
         <p className="muted">
-          Coding agents submit plans; the court holds each one against what the team already decided. Try a
-          plan of your own, change a decision, or open any ruling below to see why.
+          Reps and AI agents propose deals; the desk holds each one against what the company already decided.
+          Try terms of your own, change a rule, or open any ruling below to see why.
         </p>
       </header>
 
@@ -118,8 +118,7 @@ export function MekoCourt() {
           <div className="meko-table-scroll">
             <table className="meko-table">
               <caption className="sr-only">
-                Plans submitted by coding agents in the {info.label} run, with the court's verdict. Choose a
-                plan to see why.
+                Plans submitted in the {info.label} run, with the verdict on each. Choose a plan to see why.
               </caption>
               <thead>
                 <tr>
@@ -192,7 +191,7 @@ function RunSwitch({ runId, onChange }: { runId: RunInfo['id']; onChange: (id: R
           aria-pressed={r.id === runId}
           onClick={() => onChange(r.id)}
         >
-          <Icon name={r.id === 'team' ? 'cases' : 'timeline'} size={16} />
+          <Icon name={r.id === 'zoho' ? 'integrations' : r.id === 'team' ? 'cases' : 'timeline'} size={16} />
           <span>
             <b>{r.label}</b>
             <small>{r.blurb}</small>
@@ -209,7 +208,8 @@ function RunMeta({ info }: { info: RunInfo }) {
   return (
     <p className="run-meta">
       <span>
-        <Icon name="meko" size={14} /> datapack <b className="mono">{r.datapackName}</b>
+        <Icon name={info.data.desk ? 'integrations' : 'meko'} size={14} />{' '}
+        {info.data.desk ? 'table' : 'datapack'} <b className="mono">{r.datapackName}</b>
       </span>
       <span>{r.decisionsOnRecord} decisions on record</span>
       <span>
@@ -233,27 +233,47 @@ function Stats({ run }: { run: CourtRun }) {
     <section className="meko-stats" aria-label="Run summary">
       <div className="meko-stat accent">
         <Icon name="sparkle" size={18} className="meko-stat-icon" />
-        <div className="meko-stat-value">{t.reductionPct}%</div>
-        <div className="meko-stat-label">less context read</div>
-        <p>
-          Meko’s search gave the judge about {t.tokensSent.toLocaleString('en-US')} tokens; the whole record
-          is {t.tokensStuffed.toLocaleString('en-US')} over the same plans.
-        </p>
+        {run.desk ? (
+          <>
+            <div className="meko-stat-value">
+              {t.verdicts.STOP}
+              <span>/{t.decisions}</span>
+            </div>
+            <div className="meko-stat-label">deals stopped</div>
+            <p>Each broke a rule of the company, and is shown the rule word for word.</p>
+          </>
+        ) : (
+          <>
+            <div className="meko-stat-value">{t.reductionPct}%</div>
+            <div className="meko-stat-label">less context read</div>
+            <p>
+              Meko’s search gave the judge about {t.tokensSent.toLocaleString('en-US')} tokens; the whole
+              record is {t.tokensStuffed.toLocaleString('en-US')} over the same plans.
+            </p>
+          </>
+        )}
       </div>
       <div className="meko-stat">
         <Icon name="verified" size={18} className="meko-stat-icon" />
         <div className="meko-stat-value">
-          {t.agreeWithBaseline}
+          {run.desk ? run.desk.asExpected : t.agreeWithBaseline}
           <span>/{t.decisions}</span>
         </div>
-        <div className="meko-stat-label">same verdict as baseline</div>
-        <p>The baseline reads the whole record.</p>
+        <div className="meko-stat-label">{run.desk ? 'as we expected' : 'same verdict as baseline'}</div>
+        <p>
+          {run.desk
+            ? `We wrote the deals and what should happen to each.${run.desk.misses.length ? ` Missed: ${run.desk.misses.join(', ')}.` : ''}`
+            : 'The baseline reads the whole record.'}
+        </p>
       </div>
       <div className="meko-stat">
         <Icon name="contradiction" size={18} className="meko-stat-icon" />
         <div className="meko-stat-value">{t.contradictionsCleared}</div>
-        <div className="meko-stat-label">contradictions cleared</div>
-        <p>Of the plans we labelled as contradictions. We wrote these plans ourselves.</p>
+        <div className="meko-stat-label">{run.desk ? 'wrongly let through' : 'contradictions cleared'}</div>
+        <p>
+          {run.desk ? 'Of the deals we said must be blocked.' : 'Of the plans we labelled as contradictions.'}{' '}
+          We wrote these {run.desk ? 'deals' : 'plans'} ourselves.
+        </p>
       </div>
       <div className="meko-stat">
         <Icon name="replay" size={18} className="meko-stat-icon" />
@@ -301,11 +321,12 @@ function AgentBadge({ agent }: { agent: string }) {
 }
 
 /** The answer to "why?", in plain words, built only from what the run recorded. */
-function plainWhy(d: Decision): string {
+function plainWhy(d: Decision, desk: boolean): string {
   const who = d.author;
   const n = d.retrieved.length;
-  const found =
-    n === 0
+  const found = desk
+    ? `The desk held it against the ${n} rules in force.`
+    : n === 0
       ? 'The judge searched Meko and found no decision on record that speaks to it.'
       : `The judge searched Meko and found ${n} decision${n === 1 ? '' : 's'} on record.`;
   const c = d.conflicts[0];
@@ -362,7 +383,7 @@ function WhyPanel({
         Why <em>{VERDICT_WORD[d.verdict].toLowerCase()}?</em>
       </h2>
       <p className="why-meaning">{VERDICT_MEANING[d.verdict]}</p>
-      <p className="why-plain">{plainWhy(d)}</p>
+      <p className="why-plain">{plainWhy(d, Boolean(run.desk))}</p>
       <p className="why-next">
         <b>What happens next:</b> {NEXT_STEP[d.verdict]}
       </p>
@@ -380,7 +401,11 @@ function WhyPanel({
       <section className="why-section" aria-label="Checked against">
         <h3>
           <Icon name="evidence" size={15} /> Checked against{' '}
-          <span className="muted">context_search · {d.retrieved.length} retrieved</span>
+          <span className="muted">
+            {run.desk
+              ? `every rule in force · ${d.retrieved.length}`
+              : `context_search · ${d.retrieved.length} retrieved`}
+          </span>
         </h3>
         {d.retrieved.length === 0 ? (
           <p className="muted">Nothing retrieved. No evidence, no verdict.</p>
@@ -389,10 +414,14 @@ function WhyPanel({
             {d.retrieved.map((r) => (
               <li key={r.memoryId}>
                 <span className="mono decision-id">{r.decisionId}</span>
-                <span className="score" aria-label={`relevance ${r.score.toFixed(2)}`}>
-                  <i style={{ width: `${Math.round(Math.min(1, r.score) * 100)}%` }} />
-                </span>
-                <span className="score-num mono">{r.score.toFixed(2)}</span>
+                {r.score !== undefined && (
+                  <>
+                    <span className="score" aria-label={`relevance ${r.score.toFixed(2)}`}>
+                      <i style={{ width: `${Math.round(Math.min(1, r.score) * 100)}%` }} />
+                    </span>
+                    <span className="score-num mono">{r.score.toFixed(2)}</span>
+                  </>
+                )}
                 {conflictIds.has(r.decisionId) && <span className="rel-tag conflict">conflicts</span>}
                 {followedIds.has(r.decisionId) && <span className="rel-tag agrees">agrees</span>}
                 <span className="retrieved-text">{textOf.get(r.decisionId)}</span>
@@ -489,7 +518,9 @@ function WhyPanel({
           </dd>
           <dt>Remembered</dt>
           <dd>
-            {d.rulingMemoryId ? (
+            {run.desk ? (
+              'kept in the DeskRulings table'
+            ) : d.rulingMemoryId ? (
               <>
                 memory_add <span className="mono">{d.rulingMemoryId.slice(0, 8)}</span>
                 {d.promoted ? ' · promoted to the datapack' : ''}
@@ -502,14 +533,24 @@ function WhyPanel({
               'not needed: nothing to warn the next agent about'
             )}
           </dd>
-          <dt>Context</dt>
-          <dd>
-            {d.tokensSent} tokens read, {d.tokensStuffed} if the record were stuffed in
-          </dd>
-          <dt>Baseline</dt>
-          <dd>
-            {d.baselineVerdict === d.verdict ? 'same verdict' : 'differs'} ({VERDICT_WORD[d.baselineVerdict]})
-          </dd>
+          {run.desk ? (
+            <>
+              <dt>Expected</dt>
+              <dd>we said this deal should come to: {d.expected}</dd>
+            </>
+          ) : (
+            <>
+              <dt>Context</dt>
+              <dd>
+                {d.tokensSent} tokens read, {d.tokensStuffed} if the record were stuffed in
+              </dd>
+              <dt>Baseline</dt>
+              <dd>
+                {d.baselineVerdict === d.verdict ? 'same verdict' : 'differs'} (
+                {VERDICT_WORD[d.baselineVerdict]})
+              </dd>
+            </>
+          )}
         </dl>
         <p className={`replay-line ${(live ?? replay)?.matches ? 'ok' : 'bad'}`} role="status">
           <Icon name="replay" size={15} />

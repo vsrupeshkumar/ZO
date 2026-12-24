@@ -6,7 +6,7 @@ import { flipsFor, replayNow, ruleOn } from '../../src/frontend/meko/live';
 const team = RUNS.find((r) => r.id === 'team')!.data;
 
 describe('the recorded runs, live in the browser', () => {
-  it('replays every recorded ruling of both runs to its own receipt', async () => {
+  it('replays every recorded ruling of every run to its own receipt', async () => {
     for (const { data } of RUNS)
       for (const d of data.run.decisions)
         expect(await replayNow(data, d), d.planId).toEqual({ matches: true, receipt: d.receipt });
@@ -45,7 +45,7 @@ describe('the recorded runs, live in the browser', () => {
   it('says when each run was made and as of which day it ruled', () => {
     for (const { data } of RUNS) {
       expect(data.madeAt).toMatch(/^\d{4}-\d\d-\d\dT/);
-      expect(data.run.ranAt.slice(0, 10)).toBe('2026-10-28');
+      expect(data.run.ranAt.slice(0, 10)).toBe(data.desk ? data.madeAt.slice(0, 10) : '2026-10-28');
     }
   });
 });

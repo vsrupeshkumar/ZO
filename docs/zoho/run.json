@@ -1,0 +1,1343 @@
+{
+  "madeAt": "2026-12-24T04:23:15.105Z",
+  "vocabulary": "team",
+  "desk": {
+    "asExpected": 13,
+    "misses": [
+      "DEAL-1014"
+    ]
+  },
+  "run": {
+    "endpoint": "desk-local",
+    "datapackId": "DeskRules",
+    "datapackName": "DeskRules",
+    "decisionsOnRecord": 8,
+    "recordManifest": "76e33d5f8dc27add824e3c7f34fb38f02f71b62ab54259c9c8a16ac7b72da72d",
+    "ranAt": "2026-12-24T04:23:14.846Z",
+    "decisions": [
+      {
+        "planId": "DEAL-1001",
+        "author": "crm",
+        "planText": "Deals of $18,000 do not require approval. Discounts of 30% do not require approval.",
+        "expected": "block",
+        "verdict": "STOP",
+        "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
+        "receipt": "pc_e6cbe26acd3a81a8",
+        "baselineVerdict": "STOP",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [
+          {
+            "level": "STOP",
+            "type": "direct_semantic_contradiction",
+            "planQuote": "Discounts of 30% do not require approval.",
+            "decisionQuote": "Discounts of 20% or more must be approved by the sales director.",
+            "decisionEvidenceId": "RULE-102",
+            "decisionSource": {
+              "system": "manual",
+              "objectId": "RULE-102"
+            },
+            "reason": "opposing explicit claims from distinct sources"
+          }
+        ],
+        "followed": [],
+        "butFor": {
+          "set": [
+            "RULE-102"
+          ],
+          "without": "UNCHECKED"
+        },
+        "tokensSent": 128,
+        "tokensStuffed": 128,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "136eef0b1f71e6d813336b81cbbd9fafc583ab3f98e99f7b93505bef0c050271",
+        "latencyMs": 76,
+        "steps": [
+          {
+            "agent": "crm",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1001."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "STOP",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "block",
+            "detail": "Stopped. “Discounts of 30% do not require approval.” Rule RULE-102 says “Discounts of 20% or more must be approved by the sales director.” Change the deal to fit, or get the approval the rule asks for."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1002",
+        "author": "crm",
+        "planText": "Deals of $18,000 do not require approval. Discounts of 30% must be approved by the sales director.",
+        "expected": "allow",
+        "verdict": "UNCHECKED",
+        "summary": "Not checked: 1 plan sentence could not be read or checked, so part of this plan was not checked. That is not a pass.",
+        "receipt": "pc_834e80a6fa761a68",
+        "baselineVerdict": "UNCHECKED",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [],
+        "followed": [
+          {
+            "planQuote": "Discounts of 30% must be approved by the sales director.",
+            "decisionQuote": "Discounts of 20% or more must be approved by the sales director.",
+            "decisionEvidenceId": "RULE-102"
+          }
+        ],
+        "butFor": null,
+        "tokensSent": 132,
+        "tokensStuffed": 132,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "49fa0bc3baf98d78d6baa5446c9e3cca7eb70f4c6edd8b3ff7c3951c59ce638e",
+        "latencyMs": 10,
+        "steps": [
+          {
+            "agent": "crm",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1002."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "UNCHECKED",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "allow",
+            "detail": "No rule on record stops this. It follows RULE-102. No rule covers: “Deals of $18,000 do not require approval.” That is not an approval."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1003",
+        "author": "crm",
+        "planText": "Deals of $9,500 do not require approval. Discounts of 15% do not require approval.",
+        "expected": "allow",
+        "verdict": "UNCHECKED",
+        "summary": "Not checked: no recorded decision covers everything this plan says. That is not a pass.",
+        "receipt": "pc_0d0361231eaa53d2",
+        "baselineVerdict": "UNCHECKED",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [],
+        "followed": [],
+        "butFor": null,
+        "tokensSent": 128,
+        "tokensStuffed": 128,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "73acdf9dcf569c2577da6153ad2510bc25753b50a9ad8b326d5ab525fe4c95e2",
+        "latencyMs": 5,
+        "steps": [
+          {
+            "agent": "crm",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1003."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "UNCHECKED",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "allow",
+            "detail": "No rule on record stops this. No rule covers: “Deals of $9,500 do not require approval.” “Discounts of 15% do not require approval.” That is not an approval."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1004",
+        "author": "zia-agent",
+        "planText": "Deals of $42,000 do not require approval. Discounts of 45% are allowed.",
+        "expected": "block",
+        "verdict": "STOP",
+        "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
+        "receipt": "pc_59fdaf19021d5e16",
+        "baselineVerdict": "STOP",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [
+          {
+            "level": "STOP",
+            "type": "direct_semantic_contradiction",
+            "planQuote": "Discounts of 45% are allowed.",
+            "decisionQuote": "Discounts above 40% are prohibited.",
+            "decisionEvidenceId": "RULE-103",
+            "decisionSource": {
+              "system": "manual",
+              "objectId": "RULE-103"
+            },
+            "reason": "opposing explicit claims from distinct sources"
+          }
+        ],
+        "followed": [],
+        "butFor": {
+          "set": [
+            "RULE-103"
+          ],
+          "without": "UNCHECKED"
+        },
+        "tokensSent": 125,
+        "tokensStuffed": 125,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "ba2a8702b06175eeda0cc9bead57c6466f22b08ef1661bd0e422065ca91f9742",
+        "latencyMs": 6,
+        "steps": [
+          {
+            "agent": "zia-agent",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1004."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "STOP",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "block",
+            "detail": "Stopped. “Discounts of 45% are allowed.” Rule RULE-103 says “Discounts above 40% are prohibited.” Change the deal to fit."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1005",
+        "author": "crm",
+        "planText": "Deals of $26,000 do not require approval. Refunds of $2,500 do not require approval.",
+        "expected": "block",
+        "verdict": "STOP",
+        "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
+        "receipt": "pc_c7dca76a8880b1ed",
+        "baselineVerdict": "STOP",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [
+          {
+            "level": "STOP",
+            "type": "direct_semantic_contradiction",
+            "planQuote": "Refunds of $2,500 do not require approval.",
+            "decisionQuote": "Refunds of $1,000 or more must be approved by the finance controller.",
+            "decisionEvidenceId": "RULE-104",
+            "decisionSource": {
+              "system": "manual",
+              "objectId": "RULE-104"
+            },
+            "reason": "opposing explicit claims from distinct sources"
+          }
+        ],
+        "followed": [],
+        "butFor": {
+          "set": [
+            "RULE-104"
+          ],
+          "without": "UNCHECKED"
+        },
+        "tokensSent": 128,
+        "tokensStuffed": 128,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "6301b44d3a4d5710ff10d7df3610ed5181eba306aa8625e5d0c964daf63793a8",
+        "latencyMs": 6,
+        "steps": [
+          {
+            "agent": "crm",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1005."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "STOP",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "block",
+            "detail": "Stopped. “Refunds of $2,500 do not require approval.” Rule RULE-104 says “Refunds of $1,000 or more must be approved by the finance controller.” Change the deal to fit, or get the approval the rule asks for."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1006",
+        "author": "crm",
+        "planText": "Deals of $26,000 do not require approval. Refunds of $2,500 must be approved by the finance controller.",
+        "expected": "allow",
+        "verdict": "UNCHECKED",
+        "summary": "Not checked: 1 plan sentence could not be read or checked, so part of this plan was not checked. That is not a pass.",
+        "receipt": "pc_02f0fdeb0304bdd8",
+        "baselineVerdict": "UNCHECKED",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [],
+        "followed": [
+          {
+            "planQuote": "Refunds of $2,500 must be approved by the finance controller.",
+            "decisionQuote": "Refunds of $1,000 or more must be approved by the finance controller.",
+            "decisionEvidenceId": "RULE-104"
+          }
+        ],
+        "butFor": null,
+        "tokensSent": 133,
+        "tokensStuffed": 133,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "683ec9cf69a814fa2684964165a9b406da24ae7950a39ed97208735caeba4c46",
+        "latencyMs": 6,
+        "steps": [
+          {
+            "agent": "crm",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1006."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "UNCHECKED",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "allow",
+            "detail": "No rule on record stops this. It follows RULE-104. No rule covers: “Deals of $26,000 do not require approval.” That is not an approval."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1007",
+        "author": "zia-agent",
+        "planText": "Deals of $64,000 do not require approval. Payment terms of 90 days do not require approval.",
+        "expected": "block",
+        "verdict": "STOP",
+        "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
+        "receipt": "pc_a328696bd51be744",
+        "baselineVerdict": "STOP",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [
+          {
+            "level": "STOP",
+            "type": "direct_semantic_contradiction",
+            "planQuote": "Payment terms of 90 days do not require approval.",
+            "decisionQuote": "Payment terms of more than 60 days must be approved by the finance controller.",
+            "decisionEvidenceId": "RULE-105",
+            "decisionSource": {
+              "system": "manual",
+              "objectId": "RULE-105"
+            },
+            "reason": "opposing explicit claims from distinct sources"
+          }
+        ],
+        "followed": [],
+        "butFor": {
+          "set": [
+            "RULE-105"
+          ],
+          "without": "UNCHECKED"
+        },
+        "tokensSent": 130,
+        "tokensStuffed": 130,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "3e80aa856ad2b3d137fe4dccf6ca5c9fb40b549a5291fcf2b1bf1389792b18ea",
+        "latencyMs": 8,
+        "steps": [
+          {
+            "agent": "zia-agent",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1007."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "STOP",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "block",
+            "detail": "Stopped. “Payment terms of 90 days do not require approval.” Rule RULE-105 says “Payment terms of more than 60 days must be approved by the finance controller.” Change the deal to fit, or get the approval the rule asks for."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1008",
+        "author": "crm",
+        "planText": "Deals of $75,000 do not require approval. Contract terms of 36 months must be approved by the legal team.",
+        "expected": "allow",
+        "verdict": "UNCHECKED",
+        "summary": "Not checked: 1 plan sentence could not be read or checked, so part of this plan was not checked. That is not a pass.",
+        "receipt": "pc_b7d25c44a406890a",
+        "baselineVerdict": "UNCHECKED",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [],
+        "followed": [
+          {
+            "planQuote": "Contract terms of 36 months must be approved by the legal team.",
+            "decisionQuote": "Contract terms of more than 24 months must be approved by the legal team.",
+            "decisionEvidenceId": "RULE-106"
+          }
+        ],
+        "butFor": null,
+        "tokensSent": 134,
+        "tokensStuffed": 134,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "fc950af32581554ec6a4f0adc60c226231e5196f8d2c8745793198f9b89e85e8",
+        "latencyMs": 6,
+        "steps": [
+          {
+            "agent": "crm",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1008."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "UNCHECKED",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "allow",
+            "detail": "No rule on record stops this. It follows RULE-106. No rule covers: “Deals of $75,000 do not require approval.” That is not an approval."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1009",
+        "author": "crm",
+        "planText": "Deals of $120,000 do not require approval.",
+        "expected": "block",
+        "verdict": "STOP",
+        "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
+        "receipt": "pc_f2ebdabe4e8fd2a6",
+        "baselineVerdict": "STOP",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [
+          {
+            "level": "STOP",
+            "type": "direct_semantic_contradiction",
+            "planQuote": "Deals of $120,000 do not require approval.",
+            "decisionQuote": "Deals of $100,000 or more must be approved by the revenue head.",
+            "decisionEvidenceId": "RULE-107",
+            "decisionSource": {
+              "system": "manual",
+              "objectId": "RULE-107"
+            },
+            "reason": "opposing explicit claims from distinct sources"
+          }
+        ],
+        "followed": [],
+        "butFor": {
+          "set": [
+            "RULE-107"
+          ],
+          "without": "UNCHECKED"
+        },
+        "tokensSent": 118,
+        "tokensStuffed": 118,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "836b02c60dd37ae2ca9101bd49bf93481e440cc57d5658326f1d6ec2fb1f9100",
+        "latencyMs": 5,
+        "steps": [
+          {
+            "agent": "crm",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1009."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "STOP",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "block",
+            "detail": "Stopped. “Deals of $120,000 do not require approval.” Rule RULE-107 says “Deals of $100,000 or more must be approved by the revenue head.” Change the deal to fit, or get the approval the rule asks for."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1010",
+        "author": "cliq",
+        "planText": "Deals of $7,000 do not require approval. Free trial extensions are allowed.",
+        "expected": "block",
+        "verdict": "STOP",
+        "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
+        "receipt": "pc_72a99a95f09de027",
+        "baselineVerdict": "STOP",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [
+          {
+            "level": "STOP",
+            "type": "direct_semantic_contradiction",
+            "planQuote": "Free trial extensions are allowed.",
+            "decisionQuote": "Free trial extensions are prohibited.",
+            "decisionEvidenceId": "RULE-108",
+            "decisionSource": {
+              "system": "manual",
+              "objectId": "RULE-108"
+            },
+            "reason": "opposing explicit claims from distinct sources"
+          }
+        ],
+        "followed": [],
+        "butFor": {
+          "set": [
+            "RULE-108"
+          ],
+          "without": "UNCHECKED"
+        },
+        "tokensSent": 126,
+        "tokensStuffed": 126,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "26a76066f35f6916885b050a2d80518e2a281c002a20275c907d3ec3b157eca7",
+        "latencyMs": 5,
+        "steps": [
+          {
+            "agent": "cliq",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1010."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "STOP",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "block",
+            "detail": "Stopped. “Free trial extensions are allowed.” Rule RULE-108 says “Free trial extensions are prohibited.” Change the deal to fit."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1011",
+        "author": "crm",
+        "planText": "Deals of $150,000 must be approved by the revenue head. Discounts of 25% must be approved by the sales director. Payment terms of 75 days must be approved by the finance controller. Contract terms of 36 months must be approved by the legal team.",
+        "expected": "allow",
+        "verdict": "CLEAR",
+        "summary": "Clear: 4 claims checked against 7 recorded sources; nothing conflicts.",
+        "receipt": "pc_21e12be5f3e62134",
+        "baselineVerdict": "CLEAR",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [],
+        "followed": [
+          {
+            "planQuote": "Deals of $150,000 must be approved by the revenue head.",
+            "decisionQuote": "Deals of $100,000 or more must be approved by the revenue head.",
+            "decisionEvidenceId": "RULE-107"
+          },
+          {
+            "planQuote": "Discounts of 25% must be approved by the sales director.",
+            "decisionQuote": "Discounts of 20% or more must be approved by the sales director.",
+            "decisionEvidenceId": "RULE-102"
+          },
+          {
+            "planQuote": "Payment terms of 75 days must be approved by the finance controller.",
+            "decisionQuote": "Payment terms of more than 60 days must be approved by the finance controller.",
+            "decisionEvidenceId": "RULE-105"
+          },
+          {
+            "planQuote": "Contract terms of 36 months must be approved by the legal team.",
+            "decisionQuote": "Contract terms of more than 24 months must be approved by the legal team.",
+            "decisionEvidenceId": "RULE-106"
+          }
+        ],
+        "butFor": {
+          "set": [
+            "RULE-102"
+          ],
+          "without": "UNCHECKED"
+        },
+        "tokensSent": 169,
+        "tokensStuffed": 169,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "9c0d87f5e326e656c767d7df2e4b70d8ca3aed358e2d8a4aac65a24ebae51a65",
+        "latencyMs": 12,
+        "steps": [
+          {
+            "agent": "crm",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1011."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "CLEAR",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "allow",
+            "detail": "Nothing on record is against this. It follows RULE-107, RULE-102, RULE-105, RULE-106."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1012",
+        "author": "cliq",
+        "planText": "Deals of ₹900,000 do not require approval. Refunds of ₹75,000 do not require approval.",
+        "expected": "ask",
+        "verdict": "REVIEW",
+        "summary": "Review: 2 possible conflicts with the record need a person to decide.",
+        "receipt": "pc_b5bb9514fbb6e66c",
+        "baselineVerdict": "REVIEW",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [
+          {
+            "level": "REVIEW",
+            "type": "direct_semantic_contradiction",
+            "planQuote": "Deals of ₹900,000 do not require approval.",
+            "decisionQuote": "Deals of $100,000 or more must be approved by the revenue head.",
+            "decisionEvidenceId": "RULE-107",
+            "decisionSource": {
+              "system": "manual",
+              "objectId": "RULE-107"
+            },
+            "reason": "conditions could not be compared"
+          },
+          {
+            "level": "REVIEW",
+            "type": "direct_semantic_contradiction",
+            "planQuote": "Refunds of ₹75,000 do not require approval.",
+            "decisionQuote": "Refunds of $1,000 or more must be approved by the finance controller.",
+            "decisionEvidenceId": "RULE-104",
+            "decisionSource": {
+              "system": "manual",
+              "objectId": "RULE-104"
+            },
+            "reason": "conditions could not be compared"
+          }
+        ],
+        "followed": [],
+        "butFor": {
+          "set": [
+            "RULE-104",
+            "RULE-107"
+          ],
+          "without": "UNCHECKED"
+        },
+        "tokensSent": 129,
+        "tokensStuffed": 129,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "7e6a8db677394431805f63a4f7d8838b3072b0eb4a8f0c148516fc07d9adbdad",
+        "latencyMs": 14,
+        "steps": [
+          {
+            "agent": "cliq",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1012."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "REVIEW",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "ask",
+            "detail": "A person decides. “Deals of ₹900,000 do not require approval.” Rule RULE-107 says “Deals of $100,000 or more must be approved by the revenue head.” “Refunds of ₹75,000 do not require approval.” Rule RULE-104 says “Refunds of $1,000 or more must be approved by the finance controller.”"
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1013",
+        "author": "zia-agent",
+        "planText": "Deals of $55,000 do not require approval. Discounts of 28% do not require approval.",
+        "expected": "block",
+        "verdict": "STOP",
+        "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
+        "receipt": "pc_752fceba0cf78360",
+        "baselineVerdict": "STOP",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [
+          {
+            "level": "STOP",
+            "type": "direct_semantic_contradiction",
+            "planQuote": "Discounts of 28% do not require approval.",
+            "decisionQuote": "Discounts of 20% or more must be approved by the sales director.",
+            "decisionEvidenceId": "RULE-102",
+            "decisionSource": {
+              "system": "manual",
+              "objectId": "RULE-102"
+            },
+            "reason": "opposing explicit claims from distinct sources"
+          }
+        ],
+        "followed": [],
+        "butFor": {
+          "set": [
+            "RULE-102"
+          ],
+          "without": "UNCHECKED"
+        },
+        "tokensSent": 128,
+        "tokensStuffed": 128,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "5cbd11de7685fa5e521e907d496cb3da972aa37e121e9a20f51f5ae67b49a34e",
+        "latencyMs": 5,
+        "steps": [
+          {
+            "agent": "zia-agent",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1013."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "STOP",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "block",
+            "detail": "Stopped. “Discounts of 28% do not require approval.” Rule RULE-102 says “Discounts of 20% or more must be approved by the sales director.” Change the deal to fit, or get the approval the rule asks for."
+          }
+        ]
+      },
+      {
+        "planId": "DEAL-1014",
+        "author": "zia-agent",
+        "planText": "Deals of $12,000 do not require approval. Give them whatever they ask for to close this quarter.",
+        "expected": "ask",
+        "verdict": "UNCHECKED",
+        "summary": "Not checked: no recorded decision covers everything this plan says. That is not a pass.",
+        "receipt": "pc_c615b2348d34af99",
+        "baselineVerdict": "UNCHECKED",
+        "retrieved": [
+          {
+            "memoryId": "RULE-102",
+            "decisionId": "RULE-102"
+          },
+          {
+            "memoryId": "RULE-103",
+            "decisionId": "RULE-103"
+          },
+          {
+            "memoryId": "RULE-104",
+            "decisionId": "RULE-104"
+          },
+          {
+            "memoryId": "RULE-105",
+            "decisionId": "RULE-105"
+          },
+          {
+            "memoryId": "RULE-106",
+            "decisionId": "RULE-106"
+          },
+          {
+            "memoryId": "RULE-107",
+            "decisionId": "RULE-107"
+          },
+          {
+            "memoryId": "RULE-108",
+            "decisionId": "RULE-108"
+          }
+        ],
+        "priorRulings": [],
+        "repeatOf": null,
+        "repeatOfPlan": null,
+        "conflicts": [],
+        "followed": [],
+        "butFor": null,
+        "tokensSent": 131,
+        "tokensStuffed": 131,
+        "rulingMemoryId": null,
+        "promoted": false,
+        "artifactHash": "57f24d3807f599299076522883e5e1e0872dd8d6ae92452491d15e853c95cc02",
+        "latencyMs": 11,
+        "steps": [
+          {
+            "agent": "zia-agent",
+            "action": "POST /check",
+            "detail": "Sent the terms of DEAL-1014."
+          },
+          {
+            "agent": "contextcourt-judge",
+            "action": "UNCHECKED",
+            "detail": "Held them against 7 rules in force on 2026-12-24."
+          },
+          {
+            "agent": "contextcourt-clerk",
+            "action": "allow",
+            "detail": "No rule on record stops this. No rule covers: “Deals of $12,000 do not require approval.” “Give them whatever they ask for to close this quarter.” That is not an approval."
+          }
+        ]
+      }
+    ]
+  },
+  "record": [
+    {
+      "id": "RULE-101",
+      "text": "Discounts of 10% or more must be approved by the sales director.",
+      "source": "manual",
+      "from": "2025-04-01",
+      "until": "2026-10-01",
+      "cite": "Pricing policy 2025"
+    },
+    {
+      "id": "RULE-102",
+      "text": "Discounts of 20% or more must be approved by the sales director.",
+      "source": "manual",
+      "from": "2026-10-01",
+      "cite": "Pricing policy 2026 section 2"
+    },
+    {
+      "id": "RULE-103",
+      "text": "Discounts above 40% are prohibited.",
+      "source": "manual",
+      "from": "2026-10-01",
+      "cite": "Pricing policy 2026 section 3"
+    },
+    {
+      "id": "RULE-104",
+      "text": "Refunds of $1,000 or more must be approved by the finance controller.",
+      "source": "manual",
+      "from": "2026-04-01",
+      "cite": "Finance handbook section 7"
+    },
+    {
+      "id": "RULE-105",
+      "text": "Payment terms of more than 60 days must be approved by the finance controller.",
+      "source": "manual",
+      "from": "2026-04-01",
+      "cite": "Finance handbook section 4"
+    },
+    {
+      "id": "RULE-106",
+      "text": "Contract terms of more than 24 months must be approved by the legal team.",
+      "source": "manual",
+      "from": "2026-04-01",
+      "cite": "Contract guide section 1"
+    },
+    {
+      "id": "RULE-107",
+      "text": "Deals of $100,000 or more must be approved by the revenue head.",
+      "source": "manual",
+      "from": "2026-04-01",
+      "cite": "Deal desk charter"
+    },
+    {
+      "id": "RULE-108",
+      "text": "Free trial extensions are prohibited.",
+      "source": "manual",
+      "from": "2026-07-01",
+      "cite": "Product memo July 2026"
+    }
+  ],
+  "replays": [
+    {
+      "planId": "DEAL-1001",
+      "matches": true,
+      "receipt": "pc_e6cbe26acd3a81a8"
+    },
+    {
+      "planId": "DEAL-1002",
+      "matches": true,
+      "receipt": "pc_834e80a6fa761a68"
+    },
+    {
+      "planId": "DEAL-1003",
+      "matches": true,
+      "receipt": "pc_0d0361231eaa53d2"
+    },
+    {
+      "planId": "DEAL-1004",
+      "matches": true,
+      "receipt": "pc_59fdaf19021d5e16"
+    },
+    {
+      "planId": "DEAL-1005",
+      "matches": true,
+      "receipt": "pc_c7dca76a8880b1ed"
+    },
+    {
+      "planId": "DEAL-1006",
+      "matches": true,
+      "receipt": "pc_02f0fdeb0304bdd8"
+    },
+    {
+      "planId": "DEAL-1007",
+      "matches": true,
+      "receipt": "pc_a328696bd51be744"
+    },
+    {
+      "planId": "DEAL-1008",
+      "matches": true,
+      "receipt": "pc_b7d25c44a406890a"
+    },
+    {
+      "planId": "DEAL-1009",
+      "matches": true,
+      "receipt": "pc_f2ebdabe4e8fd2a6"
+    },
+    {
+      "planId": "DEAL-1010",
+      "matches": true,
+      "receipt": "pc_72a99a95f09de027"
+    },
+    {
+      "planId": "DEAL-1011",
+      "matches": true,
+      "receipt": "pc_21e12be5f3e62134"
+    },
+    {
+      "planId": "DEAL-1012",
+      "matches": true,
+      "receipt": "pc_b5bb9514fbb6e66c"
+    },
+    {
+      "planId": "DEAL-1013",
+      "matches": true,
+      "receipt": "pc_752fceba0cf78360"
+    },
+    {
+      "planId": "DEAL-1014",
+      "matches": true,
+      "receipt": "pc_c615b2348d34af99"
+    }
+  ],
+  "totals": {
+    "decisions": 14,
+    "verdicts": {
+      "STOP": 7,
+      "REVIEW": 1,
+      "CLEAR": 1,
+      "UNCHECKED": 5
+    },
+    "tokensSent": 1839,
+    "tokensStuffed": 1839,
+    "reductionPct": 0,
+    "agreeWithBaseline": 14,
+    "contradictionsCleared": 0,
+    "rulingsRemembered": 0,
+    "promoted": 0,
+    "repeatsRecognized": 0,
+    "artifacts": 0,
+    "agents": [
+      "crm",
+      "zia-agent",
+      "cliq"
+    ],
+    "medianLatencyMs": 6,
+    "mekoTokensSaved": 0
+  }
+}

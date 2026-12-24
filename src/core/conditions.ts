@@ -42,20 +42,24 @@ export function baseUnit(raw: string): { unit: string; factor: number } | null {
   return t ? { unit: 's', factor: t[1] } : null;
 }
 
-const AMOUNT = String.raw`(?:[$€£]\s?)?\d[\d,]*(?:\.\d+)?\s*(?:k|m|thousand|million)?\b(?:\s*(?:usd|eur|gbp|dollars|euros|pounds))?`;
+const AMOUNT = String.raw`(?:[$€£₹]\s?)?\d[\d,]*(?:\.\d+)?\s*(?:k|m|thousand|million|lakhs?|crores?)?\b(?:\s*(?:usd|eur|gbp|inr|dollars|euros|pounds|rupees))?`;
+/** A percent sign may sit between a figure and its bound: "20% or more". */
+const PERCENT = String.raw`(?:\s*(?:%|percent\b))?`;
 
 /** Parse "$10,000", "10k", "€2.5m", "25 000"-free formats into a number. Returns null if absent. */
 export function parseAmount(raw: string): number | null {
   const m = raw
     .toLowerCase()
     .replace(/,/g, '')
-    .match(/(\d+(?:\.\d+)?)\s*(k|m|thousand|million)?\b/);
+    .match(/(\d+(?:\.\d+)?)\s*(k|m|thousand|million|lakhs?|crores?)?\b/);
   if (!m) return null;
   let n = Number(m[1]);
   if (!Number.isFinite(n)) return null;
   const unit = m[2];
   if (unit === 'k' || unit === 'thousand') n *= 1_000;
   if (unit === 'm' || unit === 'million') n *= 1_000_000;
+  if (unit?.startsWith('lakh')) n *= 100_000;
+  if (unit?.startsWith('crore')) n *= 10_000_000;
   return n;
 }
 
@@ -64,14 +68,14 @@ const CONDITION_PATTERNS: Array<{ op: ConditionOp; re: RegExp }> = [
   {
     op: '>=',
     re: new RegExp(
-      String.raw`(?:\b(?:of|worth|totall?ing)\s+)?((?<![\d.,])${AMOUNT})\s+(?:or|and)\s+(?:more|above|over|higher|up|upwards?|greater)\b`,
+      String.raw`(?:\b(?:of|worth|totall?ing)\s+)?((?<![\d.,])${AMOUNT}${PERCENT})\s+(?:or|and)\s+(?:more|above|over|higher|up|upwards?|greater)\b`,
       'i',
     ),
   },
   {
     op: '<=',
     re: new RegExp(
-      String.raw`(?:\b(?:of|worth|totall?ing)\s+)?((?<![\d.,])${AMOUNT})\s+(?:or|and)\s+(?:less|below|under|lower|fewer)\b`,
+      String.raw`(?:\b(?:of|worth|totall?ing)\s+)?((?<![\d.,])${AMOUNT}${PERCENT})\s+(?:or|and)\s+(?:less|below|under|lower|fewer)\b`,
       'i',
     ),
   },
@@ -102,12 +106,18 @@ const CONDITION_PATTERNS: Array<{ op: ConditionOp; re: RegExp }> = [
   // A point amount: "a transfer of $20,000", "payment worth 5k".
   { op: '=', re: new RegExp(String.raw`\b(?:of|worth|totall?ing|for)\s+(${AMOUNT})`, 'i') },
   // "this $120 refund"
-  { op: '=', re: /\b(?:this|that|the|an?)\s+([$€£]\s?\d[\d,]*(?:\.\d+)?(?:k|m)?)(?=\s+[a-z])/i },
+  { op: '=', re: /\b(?:this|that|the|an?)\s+([$€£₹]\s?\d[\d,]*(?:\.\d+)?(?:k|m)?)(?=\s+[a-z])/i },
 ];
 
-/** Euros and pounds are units of their own. Dollars and bare amounts stay unmarked, as they always were. */
+/** Euros, pounds and rupees are units of their own. Dollars and bare amounts stay unmarked, as they always were. */
 const foreignCurrency = (raw: string): string | null =>
-  /€|\beur|euros?\b/i.test(raw) ? 'eur' : /£|\bgbp|pounds?\b/i.test(raw) ? 'gbp' : null;
+  /€|\beur|euros?\b/i.test(raw)
+    ? 'eur'
+    : /£|\bgbp|pounds?\b/i.test(raw)
+      ? 'gbp'
+      : /₹|\binr|rupees?\b/i.test(raw)
+        ? 'inr'
+        : null;
 
 export interface ExtractedCondition {
   condition: NumericCondition;
@@ -122,10 +132,17 @@ export function extractCondition(text: string): ExtractedCondition | null {
     if (!m) continue;
     // Point amounts need an explicit currency marker or unit, so "for 3 teams"
     // or "of 2 reviewers" are not read as monetary amounts.
-    if (op === '=' && !/[$€£]|\d\s*(?:k|m|thousand|million)\b|usd|eur|gbp/i.test(m[1]!)) continue;
+    const after = text.slice((m.index ?? 0) + m[0].length);
+    if (
+      op === '=' &&
+      !/[$€£₹]|\d\s*(?:k|m|thousand|million|lakhs?|crores?)\b|usd|eur|gbp|inr/i.test(m[1]!) &&
+      !(/^\s*(?:%|percent\b)/i.test(after) || (/^of\b/i.test(m[0]) && /^\s*(?:days?|months?)\b/i.test(after)))
+    )
+      continue;
     const value = parseAmount(m[1]!);
     if (value === null) continue;
-    const u = text.slice((m.index ?? 0) + m[0].length).match(UNIT_AFTER);
+    if (/(?:%|percent)$/i.test(m[1]!)) return { condition: { op, value, unit: '%' }, phrase: m[0] };
+    const u = after.match(UNIT_AFTER);
     const base = u ? baseUnit(u[1]!) : null;
     if (base) return { condition: { op, value: value * base.factor, unit: base.unit }, phrase: m[0] + u![0] };
     const currency = foreignCurrency(m[1]!);
@@ -241,7 +258,7 @@ export function conditionGap(decision: string, plan: string): ConditionGap | nul
   const d = parseCondition(decision);
   const p = parseCondition(plan);
   if (!d || !p || d.unit !== p.unit || d.op[0] !== p.op[0] || d.op === '=') return null;
-  const step = d.unit && !/^(?:eur|gbp)$/.test(d.unit) ? 1 : 0.01;
+  const step = d.unit && !/^(?:eur|gbp|inr)$/.test(d.unit) ? 1 : 0.01;
   const up = d.op[0] === '>';
   const edge = /=/.test(d.op) ? d.value : Math.round((d.value + (up ? step : -step)) * 100) / 100;
   if (!conditionHolds(decision, edge) || conditionHolds(plan, edge)) return null;

@@ -6765,26 +6765,30 @@ function baseUnit(raw) {
 		factor: t[1]
 	} : null;
 }
-var AMOUNT = String.raw`(?:[$€£]\s?)?\d[\d,]*(?:\.\d+)?\s*(?:k|m|thousand|million)?\b(?:\s*(?:usd|eur|gbp|dollars|euros|pounds))?`;
+var AMOUNT = String.raw`(?:[$€£₹]\s?)?\d[\d,]*(?:\.\d+)?\s*(?:k|m|thousand|million|lakhs?|crores?)?\b(?:\s*(?:usd|eur|gbp|inr|dollars|euros|pounds|rupees))?`;
+/** A percent sign may sit between a figure and its bound: "20% or more". */
+var PERCENT = String.raw`(?:\s*(?:%|percent\b))?`;
 /** Parse "$10,000", "10k", "€2.5m", "25 000"-free formats into a number. Returns null if absent. */
 function parseAmount(raw) {
-	const m = raw.toLowerCase().replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(k|m|thousand|million)?\b/);
+	const m = raw.toLowerCase().replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(k|m|thousand|million|lakhs?|crores?)?\b/);
 	if (!m) return null;
 	let n = Number(m[1]);
 	if (!Number.isFinite(n)) return null;
 	const unit = m[2];
 	if (unit === "k" || unit === "thousand") n *= 1e3;
 	if (unit === "m" || unit === "million") n *= 1e6;
+	if (unit?.startsWith("lakh")) n *= 1e5;
+	if (unit?.startsWith("crore")) n *= 1e7;
 	return n;
 }
 var CONDITION_PATTERNS = [
 	{
 		op: ">=",
-		re: new RegExp(String.raw`(?:\b(?:of|worth|totall?ing)\s+)?((?<![\d.,])${AMOUNT})\s+(?:or|and)\s+(?:more|above|over|higher|up|upwards?|greater)\b`, "i")
+		re: new RegExp(String.raw`(?:\b(?:of|worth|totall?ing)\s+)?((?<![\d.,])${AMOUNT}${PERCENT})\s+(?:or|and)\s+(?:more|above|over|higher|up|upwards?|greater)\b`, "i")
 	},
 	{
 		op: "<=",
-		re: new RegExp(String.raw`(?:\b(?:of|worth|totall?ing)\s+)?((?<![\d.,])${AMOUNT})\s+(?:or|and)\s+(?:less|below|under|lower|fewer)\b`, "i")
+		re: new RegExp(String.raw`(?:\b(?:of|worth|totall?ing)\s+)?((?<![\d.,])${AMOUNT}${PERCENT})\s+(?:or|and)\s+(?:less|below|under|lower|fewer)\b`, "i")
 	},
 	{
 		op: ">=",
@@ -6816,20 +6820,29 @@ var CONDITION_PATTERNS = [
 	},
 	{
 		op: "=",
-		re: /\b(?:this|that|the|an?)\s+([$€£]\s?\d[\d,]*(?:\.\d+)?(?:k|m)?)(?=\s+[a-z])/i
+		re: /\b(?:this|that|the|an?)\s+([$€£₹]\s?\d[\d,]*(?:\.\d+)?(?:k|m)?)(?=\s+[a-z])/i
 	}
 ];
-/** Euros and pounds are units of their own. Dollars and bare amounts stay unmarked, as they always were. */
-var foreignCurrency = (raw) => /€|\beur|euros?\b/i.test(raw) ? "eur" : /£|\bgbp|pounds?\b/i.test(raw) ? "gbp" : null;
+/** Euros, pounds and rupees are units of their own. Dollars and bare amounts stay unmarked, as they always were. */
+var foreignCurrency = (raw) => /€|\beur|euros?\b/i.test(raw) ? "eur" : /£|\bgbp|pounds?\b/i.test(raw) ? "gbp" : /₹|\binr|rupees?\b/i.test(raw) ? "inr" : null;
 /** Extract the first explicit numeric condition from text, or null. */
 function extractCondition(text) {
 	for (const { op, re } of CONDITION_PATTERNS) {
 		const m = text.match(re);
 		if (!m) continue;
-		if (op === "=" && !/[$€£]|\d\s*(?:k|m|thousand|million)\b|usd|eur|gbp/i.test(m[1])) continue;
+		const after = text.slice((m.index ?? 0) + m[0].length);
+		if (op === "=" && !/[$€£₹]|\d\s*(?:k|m|thousand|million|lakhs?|crores?)\b|usd|eur|gbp|inr/i.test(m[1]) && !(/^\s*(?:%|percent\b)/i.test(after) || /^of\b/i.test(m[0]) && /^\s*(?:days?|months?)\b/i.test(after))) continue;
 		const value = parseAmount(m[1]);
 		if (value === null) continue;
-		const u = text.slice((m.index ?? 0) + m[0].length).match(UNIT_AFTER);
+		if (/(?:%|percent)$/i.test(m[1])) return {
+			condition: {
+				op,
+				value,
+				unit: "%"
+			},
+			phrase: m[0]
+		};
+		const u = after.match(UNIT_AFTER);
 		const base = u ? baseUnit(u[1]) : null;
 		if (base) return {
 			condition: {
@@ -6957,7 +6970,7 @@ function conditionGap(decision, plan) {
 	const d = parseCondition(decision);
 	const p = parseCondition(plan);
 	if (!d || !p || d.unit !== p.unit || d.op[0] !== p.op[0] || d.op === "=") return null;
-	const step = d.unit && !/^(?:eur|gbp)$/.test(d.unit) ? 1 : .01;
+	const step = d.unit && !/^(?:eur|gbp|inr)$/.test(d.unit) ? 1 : .01;
 	const up = d.op[0] === ">";
 	const edge = /=/.test(d.op) ? d.value : Math.round((d.value + (up ? step : -step)) * 100) / 100;
 	if (!conditionHolds(decision, edge) || conditionHolds(plan, edge)) return null;
@@ -7766,7 +7779,7 @@ function normalizeValue(raw) {
 		const unit = dur[2];
 		return `${unit.startsWith("h") ? n / 24 : unit.startsWith("w") ? n * 7 : n} days`;
 	}
-	if (/^(?:[$€£]\s?)?\d[\d,]*(?:\.\d+)?\s*(?:k|m|thousand|million)?(?:\s*(?:usd|eur|gbp|dollars|euros|pounds))?$/i.test(v)) {
+	if (/^(?:[$€£₹]\s?)?\d[\d,]*(?:\.\d+)?\s*(?:k|m|thousand|million|lakhs?|crores?)?(?:\s*(?:usd|eur|gbp|inr|dollars|euros|pounds|rupees))?$/i.test(v)) {
 		const n = parseAmount(v);
 		if (n !== null) return String(n);
 	}
@@ -8421,7 +8434,7 @@ function typedValue(raw) {
 			value: t
 		};
 	}
-	const m = v.match(/^([$€£]\s?)?(\d[\d,]*(?:\.\d+)?)\s*(k|m|thousand|million)?(?![a-z\d])\s*(.*)$/) ?? v.match(/^()(\d[\d,]*(?:\.\d+)?)()\s*(.*)$/);
+	const m = v.match(/^([$€£₹]\s?)?(\d[\d,]*(?:\.\d+)?)\s*(k|m|thousand|million|lakhs?|crores?)?(?![a-z\d])\s*(.*)$/) ?? v.match(/^()(\d[\d,]*(?:\.\d+)?)()\s*(.*)$/);
 	if (!m) return null;
 	const n = parseAmount(`${m[2]}${m[3] ?? ""}`);
 	if (n === null) return null;
@@ -8433,7 +8446,7 @@ function typedValue(raw) {
 		loose: base.unit === "byte" || /month|year/.test(rest)
 	};
 	return {
-		kind: `n:${rest.replace(/^(?:usd|eur|gbp|dollars|euros|pounds)\b\s*/, "")}`,
+		kind: `n:${rest.replace(/^(?:usd|eur|gbp|inr|dollars|euros|pounds|rupees)\b\s*/, "")}`,
 		value: n
 	};
 }
@@ -8620,24 +8633,32 @@ var NUMBER_WORD = {
 	sixty: 60,
 	ninety: 90
 };
-var FIGURE = String.raw`(?:[$€£]\s?)?(?:\d[\d,]*(?:\.\d+)?|(?:${Object.keys(NUMBER_WORD).join("|")})\b)\s*(?:%|(?:k|m)\b)?`;
+var FIGURE = String.raw`(?:[$€£₹]\s?)?(?:\d[\d,]*(?:\.\d+)?|(?:${Object.keys(NUMBER_WORD).join("|")})\b)\s*(?:%|(?:k|m|lakhs?|crores?)\b)?`;
 var QUANTITY = String.raw`(?:half\s+an?\s+hour|(?:a|one)\s+quarter\s+of\s+an\s+hour|an?\s+(?:hour|day|week|month|year)|${FIGURE}(?:[ -]?[a-z%]+)?)(?:\s+(?:per|every|each|an?)\s+(?:[a-z]+|\d+\s+[a-z]+))*`;
 function readFigure(raw) {
 	let s = raw.toLowerCase().replace(/half\s+an?\s+hour/, "30 minutes").replace(/(?:a|one)\s+quarter\s+of\s+an\s+hour/, "15 minutes").replace(/^an?\s+(hour|day|week|month|year)/, "1 $1").replace(/(\d),(?=\d{3}\b)/g, "$1");
 	s = s.replace(/^([a-z]+)\b/, (w) => w in NUMBER_WORD ? String(NUMBER_WORD[w]) : w);
-	const m = s.match(/^([$€£])?\s?(\d+(?:\.\d+)?)\s*(k(?![a-z])|m(?![a-z]))?\s*-?([a-z]+|%)?((?:\s+(?:per|every|each|an?)\s+(?:[a-z]+|\d+\s+[a-z]+))*)/);
+	const m = s.match(/^([$€£₹])?\s?(\d+(?:\.\d+)?)\s*(k(?![a-z])|m(?![a-z])|lakhs?(?![a-z])|crores?(?![a-z]))?\s*-?([a-z]+|%)?((?:\s+(?:per|every|each|an?)\s+(?:[a-z]+|\d+\s+[a-z]+))*)/);
 	if (!m) return null;
-	let value = Number(m[2]) * (m[3] === "k" ? 1e3 : m[3] === "m" ? 1e6 : 1);
+	let value = Number(m[2]) * (m[3] ? {
+		k: 1e3,
+		m: 1e6,
+		l: 1e5,
+		c: 1e7
+	}[m[3][0]] : 1);
 	let unit = m[4] ?? "";
 	if (m[1]) unit = {
 		$: "usd",
 		"€": "eur",
-		"£": "gbp"
+		"£": "gbp",
+		"₹": "inr"
 	}[m[1]];
 	else if (unit) {
 		const base = baseUnit(unit);
 		if (base) [value, unit] = [value * base.factor, base.unit];
-		else unit = /^(?:usd|dollars?)$/.test(unit) ? "usd" : /^euros?$/.test(unit) ? "eur" : stem$1(unit);
+		else if (/^(?:usd|dollars?)$/.test(unit)) unit = "usd";
+		else if (/^euros?$/.test(unit)) unit = "eur";
+		else unit = /^(?:inr|rupees?)$/.test(unit) ? "inr" : stem$1(unit);
 	}
 	const per = (m[5] ?? "").trim().split(/\s+(?=per|every|each|an?\s)/).map((p) => p.replace(/^(?:per|every|each|an?)\s+/, "").split(" ").map(stem$1).join(" ")).filter(Boolean).sort().join(",");
 	return {
@@ -9205,7 +9226,7 @@ function floorOf(p) {
 			loose: false
 		} : null;
 	}
-	if (FLOOR_VALUE.test(p.predicate) && /^\d+(?:\.\d+)?$/.test(p.object)) return /[€£]|\b(?:eur|euros?|gbp|pounds?)\b/i.test(p.originalText) ? null : {
+	if (FLOOR_VALUE.test(p.predicate) && /^\d+(?:\.\d+)?$/.test(p.object)) return /[€£₹]|\b(?:eur|euros?|gbp|pounds?|inr|rupees?)\b/i.test(p.originalText) ? null : {
 		condition: `amount >= ${p.object}`,
 		loose: true
 	};
@@ -9245,7 +9266,13 @@ var money = (n, unit) => {
 		minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
 		maximumFractionDigits: 2
 	});
-	return unit === "eur" ? `€${digits}` : unit === "gbp" ? `£${digits}` : unit ? `${digits} ${unit}` : `$${digits}`;
+	const sign = {
+		eur: "€",
+		gbp: "£",
+		inr: "₹"
+	}[unit ?? ""];
+	if (sign) return `${sign}${digits}`;
+	return unit === "%" ? `${digits}%` : unit ? `${digits} ${unit}` : `$${digits}`;
 };
 /** Whether a claim says from which amount something needs approval. Nothing else can be in a floor conflict. */
 var hasFloor = (p) => floorOf(p) !== null;
@@ -9315,6 +9342,7 @@ var SAME_WORD = [
 	[/^(?:\$|usd|dollars?)$/, "usd"],
 	[/^(?:€|eur|euros?)$/, "eur"],
 	[/^(?:£|gbp|pounds?)$/, "gbp"],
+	[/^(?:₹|inr|rupees?)$/, "inr"],
 	[/^(?:%|percent)$/, "percent"]
 ];
 var stem = (w) => w.replace(/our$/, "or").replace(/(?:ies|y)$/, "i").replace(/(?:ments?|ing|ed|es|s|e)$/, "");
@@ -9327,7 +9355,7 @@ var withoutBound = (p) => {
 	if (!p.condition) return p.originalText;
 	const phrase = extractCondition(p.originalText)?.phrase;
 	if (!phrase) return p.originalText;
-	const currency = phrase.match(/[$€£]|\b(?:usd|eur|gbp|dollars|euros|pounds)\b/i)?.[0] ?? "";
+	const currency = phrase.match(/[$€£₹]|\b(?:usd|eur|gbp|inr|dollars|euros|pounds|rupees)\b/i)?.[0] ?? "";
 	return p.originalText.replace(phrase, ` ${currency} `).replace(BOUND_WORDS, " ");
 };
 /**
@@ -9370,7 +9398,7 @@ function summaryFor(verdict, reason, r) {
 	}
 }
 /** "Set the approval threshold for refunds to $5,000" states a threshold as surely as "is $5,000" does. */
-var SETS_THRESHOLD = /\b(?:set|raise|lower|change|keep|move|bump|reduce|increase)\s+(?:the\s+)?(?:second[- ]|additional\s+)?(approval\s+(?:threshold|limit))\s+(?:for|of|on)\s+([^;:,]+?)\s+(?:to|at)\s+([$€£]?\s?\d[\d,.]*(?:\s?(?:k|m)\b)?)/i;
+var SETS_THRESHOLD = /\b(?:set|raise|lower|change|keep|move|bump|reduce|increase)\s+(?:the\s+)?(?:second[- ]|additional\s+)?(approval\s+(?:threshold|limit))\s+(?:for|of|on)\s+([^;:,]+?)\s+(?:to|at)\s+([$€£₹]?\s?\d[\d,.]*(?:\s?(?:k|m|lakhs?|crores?)\b)?)/i;
 var asStatement = (sentence) => {
 	const m = SETS_THRESHOLD.exec(sentence);
 	return m && `The ${m[1]} for ${m[2]} is ${m[3].replace(/[.,]+$/, "")}.`;
@@ -12055,7 +12083,7 @@ async function answerMcp(o, message) {
 			capabilities: { tools: {} },
 			serverInfo: {
 				name: "contextcourt",
-				version: "0.21.0"
+				version: "0.22.0"
 			}
 		});
 		case "ping": return reply({});

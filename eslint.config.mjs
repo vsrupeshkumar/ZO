@@ -9,7 +9,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['node_modules/**', '**/dist/**', 'cli/**', '**/*.cjs', 'coverage/**'],
+    ignores: ['node_modules/**', '**/dist/**', 'cli/**', 'zoho/client/**', '**/*.cjs', 'coverage/**'],
   },
   eslint.configs.recommended,
   {
@@ -37,6 +37,10 @@ export default [
   {
     files: ['**/*.mjs'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['zoho/functions/**/*.js'],
+    languageOptions: { sourceType: 'commonjs', globals: globals.node },
   },
   {
     // Command-line tools: printing is what they are for.

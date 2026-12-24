@@ -14,7 +14,7 @@ const Home = lazy(() => import('../views/Home').then((m) => ({ default: m.Home }
 
 /** Sections of the landing page the header jumps to (scrolling, not hash links: the hash is the route). */
 const JUMPS = [
-  { id: 'meko-h', label: 'Meko Court' },
+  { id: 'meko-h', label: 'Deal Desk' },
   { id: 'detectors-h', label: 'Detectors' },
   { id: 'loop-h', label: 'How it works' },
   { id: 'metrics-h', label: 'Numbers' },

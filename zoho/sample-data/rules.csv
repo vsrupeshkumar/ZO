@@ -1,0 +1,9 @@
+Rule_ID,Rule_Text,In_Force_From,In_Force_Until,Source_Note
+RULE-101,Discounts of 10% or more must be approved by the sales director.,2025-04-01,2026-10-01,Pricing policy 2025
+RULE-102,Discounts of 20% or more must be approved by the sales director.,2026-10-01,,Pricing policy 2026 section 2
+RULE-103,Discounts above 40% are prohibited.,2026-10-01,,Pricing policy 2026 section 3
+RULE-104,"Refunds of $1,000 or more must be approved by the finance controller.",2026-04-01,,Finance handbook section 7
+RULE-105,Payment terms of more than 60 days must be approved by the finance controller.,2026-04-01,,Finance handbook section 4
+RULE-106,Contract terms of more than 24 months must be approved by the legal team.,2026-04-01,,Contract guide section 1
+RULE-107,"Deals of $100,000 or more must be approved by the revenue head.",2026-04-01,,Deal desk charter
+RULE-108,Free trial extensions are prohibited.,2026-07-01,,Product memo July 2026

@@ -84,7 +84,7 @@ export function SignIn(props: { next: string | null; onEnter: (view: string) => 
               <Icon name="executed" size={14} /> Stays in this tab
             </li>
             <li>
-              <Icon name="meko" size={14} /> Real engine, recorded Meko runs
+              <Icon name="meko" size={14} /> Real engine, recorded runs
             </li>
           </ul>
         </div>

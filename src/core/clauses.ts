@@ -79,7 +79,7 @@ const NUMBER_WORD: Record<string, number> = {
   one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15,
   twenty: 20, thirty: 30, sixty: 60, ninety: 90,
 }; // prettier-ignore
-const FIGURE = String.raw`(?:[$€£]\s?)?(?:\d[\d,]*(?:\.\d+)?|(?:${Object.keys(NUMBER_WORD).join('|')})\b)\s*(?:%|(?:k|m)\b)?`;
+const FIGURE = String.raw`(?:[$€£₹]\s?)?(?:\d[\d,]*(?:\.\d+)?|(?:${Object.keys(NUMBER_WORD).join('|')})\b)\s*(?:%|(?:k|m|lakhs?|crores?)\b)?`;
 const QUANTITY = String.raw`(?:half\s+an?\s+hour|(?:a|one)\s+quarter\s+of\s+an\s+hour|an?\s+(?:hour|day|week|month|year)|${FIGURE}(?:[ -]?[a-z%]+)?)(?:\s+(?:per|every|each|an?)\s+(?:[a-z]+|\d+\s+[a-z]+))*`;
 
 export interface Figure {
@@ -102,16 +102,18 @@ export function readFigure(raw: string): Figure | null {
     .replace(/(\d),(?=\d{3}\b)/g, '$1');
   s = s.replace(/^([a-z]+)\b/, (w) => (w in NUMBER_WORD ? String(NUMBER_WORD[w]) : w));
   const m = s.match(
-    /^([$€£])?\s?(\d+(?:\.\d+)?)\s*(k(?![a-z])|m(?![a-z]))?\s*-?([a-z]+|%)?((?:\s+(?:per|every|each|an?)\s+(?:[a-z]+|\d+\s+[a-z]+))*)/,
+    /^([$€£₹])?\s?(\d+(?:\.\d+)?)\s*(k(?![a-z])|m(?![a-z])|lakhs?(?![a-z])|crores?(?![a-z]))?\s*-?([a-z]+|%)?((?:\s+(?:per|every|each|an?)\s+(?:[a-z]+|\d+\s+[a-z]+))*)/,
   );
   if (!m) return null;
-  let value = Number(m[2]) * (m[3] === 'k' ? 1e3 : m[3] === 'm' ? 1e6 : 1);
+  let value = Number(m[2]) * (m[3] ? { k: 1e3, m: 1e6, l: 1e5, c: 1e7 }[m[3][0]!]! : 1);
   let unit = m[4] ?? '';
-  if (m[1]) unit = { $: 'usd', '€': 'eur', '£': 'gbp' }[m[1]]!;
+  if (m[1]) unit = { $: 'usd', '€': 'eur', '£': 'gbp', '₹': 'inr' }[m[1]]!;
   else if (unit) {
     const base = baseUnit(unit);
     if (base) [value, unit] = [value * base.factor, base.unit];
-    else unit = /^(?:usd|dollars?)$/.test(unit) ? 'usd' : /^euros?$/.test(unit) ? 'eur' : stem(unit);
+    else if (/^(?:usd|dollars?)$/.test(unit)) unit = 'usd';
+    else if (/^euros?$/.test(unit)) unit = 'eur';
+    else unit = /^(?:inr|rupees?)$/.test(unit) ? 'inr' : stem(unit);
   }
   const per = (m[5] ?? '').trim().split(/\s+(?=per|every|each|an?\s)/).map((p) => p.replace(/^(?:per|every|each|an?)\s+/, '').split(' ').map(stem).join(' ')).filter(Boolean).sort().join(','); // prettier-ignore
   return { value, unit, per, calendar: /^(?:months?|years?)$/.test(m[4] ?? ''), raw: raw.trim() };
