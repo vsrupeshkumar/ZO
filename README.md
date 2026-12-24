@@ -23,7 +23,7 @@ is billed twice. Nothing in the code looks wrong.
 The lab finds that before it happens. It runs your function in a model of Zoho, breaks it at every call, runs it again, and runs it twice at once:
 
 ```bash
-npx github:vsrupeshkumar/context-con rehearse my_function.dg --html report.html
+npx github:vsrupeshkumar/ZO rehearse my_function.dg --html report.html
 ```
 
 ![The lab's report: the function as written is mostly red, the repaired one is green except for two runs at the same moment](docs/images/readme/lab.webp)
