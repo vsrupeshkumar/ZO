@@ -4,16 +4,32 @@
 
 ### Your agents read the rules. Then they break them.
 
-ContextCourt holds a coding agent to what your team already decided, and quotes the line it broke.
-Built on [Meko](https://mekodata.ai), the context layer from YugabyteDB.
+ContextCourt holds a deal, a plan or a pull request to what your company already decided, and quotes the line it broke.
+Now a deal desk for [Zoho](docs/zoho/SUBMISSION.md) CRM, Cliq, Zia Agents and Catalyst. First built on [Meko](https://mekodata.ai).
 
-[Watch it work](#watch-it-work) · [How it moves](#how-a-plan-moves-through-the-court) · [Quickstart](#quickstart) · [Use it with your agent](#put-it-in-front-of-a-coding-agent) · [Measured numbers](#measured-numbers) · [What is not proven yet](#status-what-is-real-and-what-is-not-yet)
+[Zoho deal desk](#the-zoho-deal-desk) · [Watch it work](#watch-it-work) · [How it moves](#how-a-plan-moves-through-the-court) · [Quickstart](#quickstart) · [Use it with your agent](#put-it-in-front-of-a-coding-agent) · [Measured numbers](#measured-numbers) · [What is not proven yet](#status-what-is-real-and-what-is-not-yet)
 
 [![Meko context](https://raw.githubusercontent.com/yugabyte/meko/main/assets/badges/meko-context.svg)](https://mekodata.ai)
 
 </div>
 
 ![The landing page: "Your agents decided. We show you why."](docs/images/readme/landing.webp)
+
+## The Zoho deal desk
+
+A rep or an AI agent offers 30% off. The company's rule says the sales director approves 20% or more. CRM refuses to save the deal and shows
+that rule, word for word. When the rule changes, the desk lists the past deals that no longer hold.
+
+![Product flow: CRM, a Zia agent and Cliq ask a Catalyst function, which answers block, ask or allow](docs/zoho/flow.svg)
+
+```bash
+npm ci && npm run zoho
+```
+
+That sends 14 sample deals to the desk over HTTP: 13 go the way we said they should, and none that had to be blocked gets through. It ran on this
+code locally, **not on Zoho yet**. [What is real, the limits and the demo script](docs/zoho/SUBMISSION.md) · [Set it up](docs/zoho/SETUP.md)
+
+## For coding agents
 
 **Try it on your own repository.** No account, no key, nothing sent anywhere:
 
@@ -58,7 +74,7 @@ claim it.
 | **34 / 34** rulings rebuilt           | from Meko alone, by a separate process                       |
 | **57 / 57** dead checks finished      | from their traces, after being killed at every possible call |
 | **0** labelled contradictions cleared | in any run or benchmark                                      |
-| **1168 / 1168** unit tests            | and 39 browser tests                                         |
+| **1193 / 1193** unit tests            | and 40 browser tests                                         |
 
 _Measured on a local Meko server, on plans and decisions we wrote ourselves. On loosely worded plans the engine still often
 answers UNCHECKED: see [the weak spot](#the-weak-spot)._
@@ -653,7 +669,7 @@ for your decision. **Download report** saves the results as JSON. Covered by `se
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Use of Meko (30%)         | Datapacks, `memory_add`, `memory_promote`, `context_search` across memory and the knowledge base, conversations, artifacts, decision traces with reasoning and plan, an audit rebuilt from the datapack alone; six agents share one datapack ([how](#how-contextcourt-uses-meko)) |
 | Impact (25%)              | Coding agents break decisions they never saw. The check runs before the work, quotes both sides, and a second agent is stopped by the first agent's ruling ([problem](#the-problem))                                                                                              |
-| Technical execution (20%) | Dependency-free MCP client, a stand-in that refuses what Meko refuses, a read-only preflight against live schemas, 1168 / 1168 tests, safe re-runs, receipts that replay ([architecture](#architecture))                                                                          |
+| Technical execution (20%) | Dependency-free MCP client, a stand-in that refuses what Meko refuses, a read-only preflight against live schemas, 1193 / 1193 tests, safe re-runs, receipts that replay ([architecture](#architecture))                                                                          |
 | Innovation (15%)          | Absence-aware [recall](#when-a-decision-changes-recall): a changed decision finds the plans it breaks even when their rulings never read it; dated history shows how the same answer was ruled in every era ([science](#answers-that-changed-over-time))                          |
 | Presentation (10%)        | This README with its [diagrams](#how-a-plan-moves-through-the-court), the [audit report](docs/contextcon/AUDIT_REPORT.md), the [science report](docs/contextcon/SCIENCE_REPORT.md), the Meko Court view, the [submission](docs/contextcon/SUBMISSION.md) with the demo script     |
 
@@ -682,14 +698,14 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 | Check                 | Result                                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Unit tests            | **1168 / 1168** (107 files) · coverage thresholds in CI                                                     |
-| Browser               | 39 Playwright tests in CI, 0 page errors                                                                    |
+| Unit tests            | **1193 / 1193** (109 files) · coverage thresholds in CI                                                     |
+| Browser               | 40 Playwright tests in CI, 0 page errors                                                                    |
 | Meko court            | `tests/unit/meko-court.test.ts`, `tests/unit/meko-preflight.test.ts`: stand-in, re-runs, provenance, replay |
 | Plan check, 284 plans | STOP precision 1.000 on every split; 0 contradictions cleared                                               |
 | Supply chain          | `npm audit`: 0 high or critical                                                                             |
 
 **Five-minute check:** `npm ci && npm test && npm run meko && npm run preview` gives
-1168 / 1168 tests including the benchmark gates, a fresh audit report, and the clickable UI.
+1193 / 1193 tests including the benchmark gates, a fresh audit report, and the clickable UI.
 
 <details>
 <summary><b>Where things are</b></summary>
@@ -727,10 +743,11 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 ## Releases
 
-Current: **v0.21.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
+Current: **v0.22.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date       | Headline                                                                              |
 | ------- | ---------- | ------------------------------------------------------------------------------------- |
+| 0.22.0  | 2026-12-24 | A deal desk for Zoho CRM, Cliq, Zia Agents and Catalyst                              |
 | 0.21.0  | 2026-12-24 | `init`: hold Claude Code to your written rules before each edit and command           |
 | 0.20.0  | 2026-12-24 | `scan` and a GitHub Action: hold any repository to the rules it already wrote         |
 | 0.19.0  | 2026-12-24 | Real pull requests, checked against what maintainers had already said                 |

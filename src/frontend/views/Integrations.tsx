@@ -1,16 +1,18 @@
 /**
- * What ContextCourt is connected to, stated honestly. The court engine runs
+ * What ContextCourt is connected to, stated honestly. The Zoho rows say what the
+ * deal desk uses and where its recorded run was made. The court engine runs
  * in this tab; the Meko datapack, context_search, memory and traces are shown
  * from the recorded court runs, with the numbers those runs wrote.
  */
 import { Icon, type IconName } from '../components/Icon';
 import { StatusPill } from '../components/Pills';
 import { localHealth } from '../localHealth';
-import { RUNS } from '../meko/runs';
+import { madeOn, RUNS } from '../meko/runs';
 
 export function Integrations() {
   const health = localHealth();
-  const runs = RUNS.map((r) => r.data);
+  const desk = RUNS.find((r) => r.data.desk)!.data;
+  const runs = RUNS.filter((r) => !r.data.desk).map((r) => r.data);
   const sum = (f: (r: (typeof runs)[number]) => number) => runs.reduce((n, r) => n + f(r), 0);
   const onRecord = sum((r) => r.run.decisionsOnRecord);
   const plans = sum((r) => r.totals.decisions);
@@ -30,10 +32,22 @@ export function Integrations() {
       note: 'The court runs in this tab: detectors, verifier, proposals, audit chain.',
     },
     {
+      name: 'Zoho Catalyst',
+      icon: 'integrations',
+      state: desk.run.endpoint === 'desk-catalyst' ? 'recorded' : 'not-wired',
+      note: `One function in front of two Data Store tables. Its ${desk.totals.decisions} sample deals were ${madeOn(desk.run.endpoint)}.`,
+    },
+    {
+      name: 'CRM, Cliq, Zia Agents',
+      icon: 'code',
+      state: 'not-wired',
+      note: 'A validation rule on Deals, a /dealdesk command and an agent tool. They are in the zoho folder, to be installed in your account.',
+    },
+    {
       name: 'Meko datapack',
       icon: 'meko',
       state: health.integrations.datapack,
-      note: `${RUNS.map((r) => r.data.run.datapackName).join(' · ')}: ${onRecord} decision records under a manifest hash.`,
+      note: `${runs.map((r) => r.run.datapackName).join(' · ')}: ${onRecord} decision records under a manifest hash.`,
     },
     {
       name: 'context_search',

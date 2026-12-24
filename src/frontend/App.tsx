@@ -42,7 +42,7 @@ const Film = lazy(() => import('./film/Film').then((m) => ({ default: m.Film }))
 const APP_NAV: NavItem[] = [
   { id: 'pulls', label: 'Pull requests' },
   { id: 'incident', label: 'Incident' },
-  { id: 'meko', label: 'Meko Court' },
+  { id: 'meko', label: 'Deal Desk' },
   { id: 'plan', label: 'Plan check' },
   // The engine's other tools: one click away, out of a first visitor's way.
   { id: 'overview', label: 'Courtroom', lab: true },
@@ -297,7 +297,7 @@ function Shell({ routeView, routeItem, onItem, onRoute, onWatchFilm, onVerify, o
       {
         id: 'meko-why',
         label: 'Why did the agent do that?',
-        hint: 'Meko Court',
+        hint: 'Deal Desk',
         icon: 'meko',
         run: () => navigate('meko'),
       },
@@ -356,7 +356,7 @@ function Shell({ routeView, routeItem, onItem, onRoute, onWatchFilm, onVerify, o
   return (
     <div className="app-shell local-engine">
       <div className="top-banner" role="status">
-        Local engine · real engine, in your browser · Court runs recorded on a local Meko server · v{version}
+        Local engine · real engine, in your browser · Recorded runs say where each was made · v{version}
         {' · '}saved locally{' · '}
         <button
           className="link-button banner-reset"

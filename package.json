@@ -1,6 +1,6 @@
 {
   "name": "contextcourt-ai",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "private": true,
   "description": "ContextCourt — a context court on Meko: agents decide, every ruling shows why, and replays from its trace.",
   "license": "MIT",
@@ -17,6 +17,7 @@
     "build": "npm run build:frontend",
     "build:cli": "vite build --config vite.cli.config.mts --logLevel warn",
     "build:frontend": "vite build",
+    "build:zoho": "vite build --config vite.zoho.config.mts --logLevel warn && vite build --outDir ../../zoho/client --emptyOutDir --logLevel warn && node -e \"require('fs').copyFileSync('zoho/client-package.json','zoho/client/client-package.json')\"",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\"",
@@ -39,6 +40,7 @@
     "bench:recovery": "vite-node benchmarks/recovery-cli.ts",
     "bench:scale": "vite-node benchmarks/scale-cli.ts",
     "bench:meko": "vite-node benchmarks/meko-tokens.ts",
+    "zoho": "vite-node scripts/zoho-desk.ts",
     "meko": "vite-node scripts/meko-court.ts",
     "meko:check": "vite-node scripts/meko-check.ts",
     "contextcourt": "vite-node scripts/contextcourt.ts",

@@ -1,9 +1,11 @@
 /**
- * The two recorded Meko court runs, read straight from the files the court
- * wrote (`npm run meko` and `npm run meko:science`). Nothing here is
+ * The recorded runs, read straight from the files they wrote: the Zoho deal
+ * desk (`npm run zoho`) and the two Meko court runs (`npm run meko` and
+ * `npm run meko:science`). Nothing here is
  * edited: the view shows what the run recorded, receipts and all. What the page
  * works out itself (live.ts) is labelled as done in the browser.
  */
+import zohoRun from '../../../docs/zoho/run.json';
 import teamRun from '../../../docs/contextcon/run.json';
 import scienceRun from '../../../docs/contextcon/science-run.json';
 
@@ -15,7 +17,8 @@ export type Verdict = 'STOP' | 'REVIEW' | 'CLEAR' | 'UNCHECKED';
 export interface Retrieved {
   memoryId: string;
   decisionId: string;
-  score: number;
+  /** How well a search matched it. Absent when every rule was read and nothing was searched. */
+  score?: number;
 }
 export interface Conflict {
   level: string;
@@ -116,16 +119,24 @@ export interface CourtRun {
   };
   replays: Replay[];
   totals: Totals;
+  /** Only on a deal desk run: how many deals went the way we had said they should, and which did not. */
+  desk?: { asExpected: number; misses: string[] };
 }
 
 export interface RunInfo {
-  id: 'team' | 'science';
+  id: 'zoho' | 'team' | 'science';
   label: string;
   blurb: string;
   data: CourtRun;
 }
 
 export const RUNS: RunInfo[] = [
+  {
+    id: 'zoho',
+    label: 'Zoho deal desk',
+    blurb: 'Deals from CRM, Cliq and an agent, held against the company’s own rules.',
+    data: zohoRun as unknown as CourtRun,
+  },
   {
     id: 'team',
     label: 'Northwind team decisions',
@@ -196,8 +207,10 @@ export function yearOf(iso: string): number {
   return Number(iso.slice(0, 4));
 }
 
-/** Where a run was made, said plainly: the stand-in and a local server are not Meko Cloud. */
+/** Where a run was made, said plainly: this repository's own server is not Zoho, and a stand-in is not Meko. */
 export function madeOn(endpoint: string): string {
+  if (endpoint === 'desk-local') return 'made on the function’s code run locally, not on Zoho';
+  if (endpoint === 'desk-catalyst') return 'made on Zoho Catalyst';
   if (endpoint === 'in-memory') return 'made on an in-memory stand-in, not Meko';
   return /\/\/(127\.0\.0\.1|localhost)/.test(endpoint) ? 'made on a local Meko server' : 'made on Meko Cloud';
 }

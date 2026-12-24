@@ -1,0 +1,43 @@
+/*
+ * Zoho Cliq slash command: /dealdesk Discounts of 30% do not require approval.
+ * Execution handler. Only the person who asked sees the answer.
+ * Put the function URL and its key in below, in Cliq. Do not commit the key.
+ */
+deskUrl = "https://YOUR-PROJECT-DOMAIN/server/dealdesk";
+deskKey = "YOUR-DESK-KEY";
+response = Map();
+if(arguments.trim() == "")
+{
+	response.put("text","Say what will happen, in a plain sentence. For example: /dealdesk Discounts of 30% do not require approval.");
+	return response;
+}
+ask = Map();
+ask.put("asker","cliq");
+ask.put("plan",arguments.trim());
+headers = Map();
+headers.put("x-desk-key",deskKey);
+headers.put("Content-Type","application/json");
+try
+{
+	answer = invokeurl
+	[
+		url :deskUrl + "/check"
+		type :POST
+		body:ask.toString()
+		headers:headers
+	];
+	answer = answer.toMap();
+	if(answer.get("verdict") == null)
+	{
+		response.put("text",ifnull(answer.get("error"),"The deal desk could not check this."));
+	}
+	else
+	{
+		response.put("text","*" + answer.get("verdict") + "* " + answer.get("message") + "\nReceipt " + answer.get("receipt"));
+	}
+}
+catch (e)
+{
+	response.put("text","The deal desk could not be reached. Nothing was checked.");
+}
+return response;

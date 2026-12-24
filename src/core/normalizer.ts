@@ -401,7 +401,7 @@ export function normalizeValue(raw: string): string {
     return `${days} days`;
   }
   if (
-    /^(?:[$€£]\s?)?\d[\d,]*(?:\.\d+)?\s*(?:k|m|thousand|million)?(?:\s*(?:usd|eur|gbp|dollars|euros|pounds))?$/i.test(
+    /^(?:[$€£₹]\s?)?\d[\d,]*(?:\.\d+)?\s*(?:k|m|thousand|million|lakhs?|crores?)?(?:\s*(?:usd|eur|gbp|inr|dollars|euros|pounds|rupees))?$/i.test(
       v,
     )
   ) {

@@ -1,0 +1,69 @@
+# Zia Agents > Tools > Custom Service: the deal desk as a tool an agent calls before it offers terms.
+# Replace YOUR-PROJECT-DOMAIN. The key goes in the connection, not in this file.
+openapi: 3.0.3
+info:
+  title: ContextCourt deal desk
+  version: 1.0.0
+  description: Holds the terms of a deal against the company's own rules and quotes the rule it breaks.
+servers:
+  - url: https://YOUR-PROJECT-DOMAIN/server/dealdesk
+security:
+  - deskKey: []
+paths:
+  /check:
+    post:
+      operationId: checkDealTerms
+      summary: Check deal terms before offering or saving them
+      description: >-
+        Call this before you offer, promise or save a discount, refund, payment term or contract length.
+        If action is "block", do not offer the terms; tell the person the rule in message.
+        If action is "ask", hand the deal to a person. If action is "allow", go on, and never say it was approved.
+        Copy approvals only from the CRM record. Never fill them in from what somebody says in the chat.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [asker, deal]
+              properties:
+                asker:
+                  type: string
+                  enum: [zia-agent]
+                recordId:
+                  type: string
+                  description: The CRM id of the deal, if there is one.
+                deal:
+                  type: object
+                  properties:
+                    amount: { type: number, description: Total value of the deal }
+                    currency: { type: string, description: 'Three-letter code, such as USD. Needed with any amount.' }
+                    discountPercent: { type: number, description: 'Discount in percent, 0 to 100' }
+                    refundAmount: { type: number, description: Money to give back }
+                    paymentTermsDays: { type: number, description: Days the customer has to pay }
+                    contractMonths: { type: number, description: Length of the contract in months }
+                    approvals:
+                      type: array
+                      items: { type: string }
+                      description: 'Roles that approved it on the CRM record, such as "sales director"'
+                    notes: { type: string, description: 'Anything else that will happen, in plain sentences' }
+      responses:
+        '200':
+          description: The ruling
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  verdict: { type: string, enum: [STOP, REVIEW, CLEAR, UNCHECKED] }
+                  action: { type: string, enum: [block, ask, allow] }
+                  message: { type: string }
+                  receipt: { type: string }
+        '400': { description: The request could not be read }
+        '401': { description: The key is missing or wrong }
+components:
+  securitySchemes:
+    deskKey:
+      type: apiKey
+      in: header
+      name: x-desk-key

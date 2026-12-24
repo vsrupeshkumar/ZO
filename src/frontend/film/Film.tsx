@@ -335,7 +335,7 @@ const SCENES: Scene[] = [
     id: 'outro',
     theme: 'verdigris',
     duration: 5600,
-    caption: 'ContextCourt. A context court on Meko: why the agent did that.',
+    caption: 'ContextCourt. A deal desk for Zoho: why the agent did that.',
     render: () => (
       <div className="outro">
         <Obj name="scale" className="pop outro-obj" style={d(0)} />
@@ -343,7 +343,7 @@ const SCENES: Scene[] = [
           <BrandMark className="outro-mark" /> ContextCourt
         </div>
         <div className="outro-sub w" style={d(1100)}>
-          A context court on Meko. <em>No evidence, no verdict.</em>
+          A deal desk for Zoho. <em>No evidence, no verdict.</em>
         </div>
       </div>
     ),

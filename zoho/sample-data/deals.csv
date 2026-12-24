@@ -1,0 +1,15 @@
+Deal_Name,Stage,Amount,Currency,Discount_Percent,Refund_Amount,Payment_Terms_Days,Contract_Months,Approvals,Notes,Asker,Expected_Action
+DEAL-1001,Negotiation,18000,USD,30,,,,,,crm,block
+DEAL-1002,Negotiation,18000,USD,30,,,,sales director,,crm,allow
+DEAL-1003,Proposal,9500,USD,15,,,,,,crm,allow
+DEAL-1004,Negotiation,42000,USD,45,,,,sales director,,zia-agent,block
+DEAL-1005,Closed Won,26000,USD,,2500,,,,,crm,block
+DEAL-1006,Closed Won,26000,USD,,2500,,,finance controller,,crm,allow
+DEAL-1007,Negotiation,64000,USD,,,90,,,,zia-agent,block
+DEAL-1008,Negotiation,75000,USD,,,,36,legal team,,crm,allow
+DEAL-1009,Negotiation,120000,USD,,,,,,,crm,block
+DEAL-1010,Proposal,7000,USD,,,,,,Free trial extensions are allowed.,cliq,block
+DEAL-1011,Negotiation,150000,USD,25,,75,36,sales director; revenue head; finance controller; legal team,,crm,allow
+DEAL-1012,Proposal,900000,INR,,75000,,,,,cliq,ask
+DEAL-1013,Negotiation,55000,USD,28,,,,legal team,,zia-agent,block
+DEAL-1014,Proposal,12000,USD,,,,,,Give them whatever they ask for to close this quarter,zia-agent,ask

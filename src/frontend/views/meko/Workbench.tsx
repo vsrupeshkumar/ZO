@@ -12,6 +12,11 @@ import { flipsFor, ruleOn, type LiveFlip, type LiveRuling } from '../../meko/liv
 import { VERDICT_MEANING, type CourtRun } from '../../meko/runs';
 
 const PLANS = {
+  zoho: [
+    ['Breaks a rule', 'Discounts of 30% do not require approval.'],
+    ['Follows one', 'Discounts of 30% must be approved by the sales director.'],
+    ['Loosely worded', 'Give the customer extended payment terms.'],
+  ],
   team: [
     ['Breaks a decision', 'Merchant payout does not require additional approval.'],
     ['Agrees with one', 'The checkout service is owned by @dev.'],
@@ -36,7 +41,7 @@ export function Workbench({ run }: { run: CourtRun }) {
 }
 
 function OwnPlan({ run }: { run: CourtRun }) {
-  const examples = PLANS[run.vocabulary];
+  const examples = PLANS[run.desk ? 'zoho' : run.vocabulary];
   const [text, setText] = useState<string>(examples[0][1]);
   const [ruling, setRuling] = useState<LiveRuling | null>(null);
   const [error, setError] = useState('');
@@ -55,8 +60,8 @@ function OwnPlan({ run }: { run: CourtRun }) {
     <section className="card bench" aria-labelledby="own-h">
       <h2 id="own-h">Try your own plan</h2>
       <p className="muted">
-        Held against all {run.record.length} decisions on this record, here in your browser. Plain sentences
-        that state what will happen work best.
+        Held against all {run.record.filter((d) => inForce(d, run.run.ranAt)).length} decisions in force, here
+        in your browser. Plain sentences that state what will happen work best.
       </p>
       <textarea
         className="input bench-text"
@@ -145,6 +150,7 @@ export function Way({ way, onTry }: { way: WayThrough; onTry?: (plan: string) =>
 type Kind = Amendment['kind'];
 const KIND_LABEL: Record<Kind, string> = { add: 'Add one', withdraw: 'Withdraw one', amend: 'Reword one' };
 const NEW_TEXT = {
+  zoho: 'Discounts of 12% or more must be approved by the regional manager.',
   team: 'loyalty points migration must be additionally approved by the controller.',
   science: 'The moon is made of rock.',
 } as const;
@@ -153,7 +159,7 @@ function ChangeDecision({ run }: { run: CourtRun }) {
   const current = useMemo(() => run.record.filter((d) => inForce(d, run.run.ranAt)), [run]);
   const [kind, setKind] = useState<Kind>('add');
   const [id, setId] = useState(current[0]!.id);
-  const [added, setAdded] = useState<string>(NEW_TEXT[run.vocabulary]);
+  const [added, setAdded] = useState<string>(NEW_TEXT[run.desk ? 'zoho' : run.vocabulary]);
   const [reworded, setReworded] = useState(current[0]!.text);
   const [flips, setFlips] = useState<LiveFlip[] | null>(null);
   const [error, setError] = useState('');

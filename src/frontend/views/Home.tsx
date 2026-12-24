@@ -122,7 +122,7 @@ function readCounts(): Counts {
 
 export function Home(props: {
   onOpenApp: () => void;
-  /** The Meko Court: why each agent plan was ruled the way it was. */
+  /** The deal desk: why each deal was ruled the way it was. */
   onOpenMeko: () => void;
   onWatchFilm: () => void;
   onOpenReview: () => void;
@@ -183,7 +183,7 @@ export function Home(props: {
         <div>
           <span className="hero-chip reveal">
             <i aria-hidden="true" />
-            Context court on Meko · ContextCon
+            Deal desk for Zoho CRM, Cliq and Zia Agents
           </span>
           <h1 className="reveal d1">
             Your agents{' '}
@@ -196,15 +196,15 @@ export function Home(props: {
             you why.
           </h1>
           <p className="hero-lede reveal d2">
-            ContextCourt stops a coding agent whose plan or pull request breaks something your team already
-            decided. When a decision changes, it finds the past plans that no longer hold.
+            ContextCourt stops a deal that breaks a rule your company already wrote, whether a rep or an AI
+            agent offered it. When a rule changes, it finds the past deals that no longer hold.
           </p>
           <div className="hero-actions reveal d3">
             <a className="button primary cta" href="#/app/pulls">
               <Icon name="cross-issue" size={17} /> See real pull requests
             </a>
             <button className="button ghost" onClick={props.onOpenMeko}>
-              <Icon name="meko" size={15} /> Ask why in the Meko Court
+              <Icon name="meko" size={15} /> See why a deal was stopped
             </button>
             <a className="button ghost" href="#/app/incident">
               <Icon name="contradiction" size={15} /> Watch one rule change
@@ -246,9 +246,9 @@ export function Home(props: {
               <b>2 sources</b>
             </div>
             <div className="tag-foot" style={{ opacity: 1, fontSize: 13 }}>
-              Decision record in Meko
+              Rules in Catalyst
               <br />
-              Agent plan
+              Deal in CRM
             </div>
           </div>
         </div>
@@ -508,7 +508,7 @@ export function Home(props: {
         </h2>
         <div className="hero-actions reveal d2">
           <button className="button primary cta" onClick={props.onOpenMeko}>
-            <Icon name="meko" size={17} /> Ask why in the Meko Court
+            <Icon name="meko" size={17} /> See why a deal was stopped
           </button>
           <button className="button ghost" onClick={props.onOpenApp}>
             <Icon name="courtroom" size={15} /> Open the courtroom
@@ -520,9 +520,9 @@ export function Home(props: {
       </section>
 
       <footer className="site-footer">
-        <span>ContextCourt · context court on Meko</span>
+        <span>ContextCourt · deal desk for Zoho</span>
         <span>
-          MIT · ContextCon 2026 ·{' '}
+          MIT · engine first built for ContextCon 2026 ·{' '}
           <a
             className="text-link"
             href={`${REPO_URL}/blob/main/CHANGELOG.md`}
@@ -537,10 +537,10 @@ export function Home(props: {
   );
 }
 
-/** The Meko Court in one glance: three rulings from the recorded run and its totals. */
+/** The deal desk in one glance: four rulings from the recorded run and its totals. */
 function MekoTeaser({ onOpen }: { onOpen: () => void }) {
   const run = RUNS[0]!.data;
-  const picks = ['plan_01', 'plan_09', 'plan_08', 'plan_12']
+  const picks = ['DEAL-1001', 'DEAL-1004', 'DEAL-1011', 'DEAL-1012']
     .map((id) => run.run.decisions.find((d) => d.planId === id))
     .filter((d): d is NonNullable<typeof d> => Boolean(d));
   const replayed = run.replays.filter((r) => r.matches).length;
@@ -550,7 +550,7 @@ function MekoTeaser({ onOpen }: { onOpen: () => void }) {
         <h2 id="meko-h" className="reveal">
           Why did the agent <em>do that?</em>
         </h2>
-        <span className="eyebrow">Meko Court · recorded run, {madeOn(run.run.endpoint)}</span>
+        <span className="eyebrow">Deal Desk · recorded run, {madeOn(run.run.endpoint)}</span>
       </div>
       <div className="teaser-grid reveal d1">
         <ul className="teaser-docket" aria-label="Rulings from the recorded run">
@@ -565,8 +565,10 @@ function MekoTeaser({ onOpen }: { onOpen: () => void }) {
         </ul>
         <div className="teaser-side">
           <div className="teaser-num">
-            <b>{run.totals.reductionPct}%</b>
-            <span>less context read than the whole record</span>
+            <b>
+              {run.totals.verdicts.STOP}/{run.totals.decisions}
+            </b>
+            <span>sample deals stopped, each shown the rule it broke</span>
           </div>
           <div className="teaser-num">
             <b>
@@ -576,7 +578,7 @@ function MekoTeaser({ onOpen }: { onOpen: () => void }) {
           </div>
           <div className="teaser-num">
             <b>{run.totals.contradictionsCleared}</b>
-            <span>labelled contradictions waved through, on our own test plans</span>
+            <span>deals let through that should have been blocked, on our own sample</span>
           </div>
           <button className="button primary" onClick={onOpen}>
             <Icon name="meko" size={16} /> See every ruling and why

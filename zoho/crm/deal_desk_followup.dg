@@ -1,0 +1,49 @@
+/*
+ * Zoho CRM, Deals module: a workflow rule on create or edit, with this as its function.
+ * Argument: dealId (Deals - Deal Id).
+ *
+ * A validation rule can only save or refuse. When the desk says a person must
+ * decide, this makes that a task on the deal. Uses the same CRM variables as deal_desk_check.
+ */
+void automation.deal_desk_followup(Int dealId)
+{
+	record = zoho.crm.getRecordById("Deals",dealId);
+	currencyCode = ifnull(record.get("Currency"),"");
+	if(currencyCode == "")
+	{
+		currencyCode = zoho.crm.getOrgVariable("desk_currency");
+	}
+	deal = Map();
+	deal.put("amount",ifnull(record.get("Amount"),""));
+	deal.put("currency",currencyCode);
+	deal.put("discountPercent",ifnull(record.get("Discount_Percent"),""));
+	deal.put("refundAmount",ifnull(record.get("Refund_Amount"),""));
+	deal.put("paymentTermsDays",ifnull(record.get("Payment_Terms_Days"),""));
+	deal.put("contractMonths",ifnull(record.get("Contract_Months"),""));
+	deal.put("approvals",ifnull(record.get("Approvals"),""));
+	deal.put("notes",ifnull(record.get("Deal_Desk_Notes"),""));
+	ask = Map();
+	ask.put("asker","crm");
+	ask.put("recordId",dealId.toString());
+	ask.put("deal",deal);
+	headers = Map();
+	headers.put("x-desk-key",zoho.crm.getOrgVariable("desk_key"));
+	headers.put("Content-Type","application/json");
+	answer = invokeurl
+	[
+		url :zoho.crm.getOrgVariable("desk_url") + "/check"
+		type :POST
+		body:ask.toString()
+		headers:headers
+	];
+	answer = answer.toMap();
+	if(answer.get("action") == "ask")
+	{
+		task = Map();
+		task.put("Subject","Deal desk: a person decides (" + answer.get("receipt") + ")");
+		task.put("Description",answer.get("message"));
+		task.put("What_Id",dealId);
+		task.put("$se_module","Deals");
+		info zoho.crm.createRecord("Tasks",task);
+	}
+}

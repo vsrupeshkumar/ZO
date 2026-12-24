@@ -24,7 +24,7 @@ export type Route =
   | { stage: 'sign-in'; next: string | null }
   | { stage: 'app'; view: string; item?: string };
 
-/** The Meko Court: "why did the agent do that?" answered first. */
+/** The deal desk and the Meko Court runs: "why did the agent do that?" answered first. */
 export const DEFAULT_VIEW = 'meko';
 
 /** Views whose fixed, public cases a URL may name, and what those names look like. */
