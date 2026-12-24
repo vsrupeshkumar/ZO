@@ -1,0 +1,31 @@
+/*
+ * Zoho Cliq > Bots and Tools > Functions: a button function named approvedeal.
+ * The button on the card in the approvals channel runs it. Its key is the seal of the exact
+ * terms, and the desk looks the person up in DeskApprovers. Do not commit the key.
+ */
+deskUrl = "https://YOUR-PROJECT-DOMAIN/server/dealdesk";
+deskKey = "YOUR-DESK-KEY";
+response = Map();
+ask = Map();
+ask.put("seal",arguments.get("key"));
+ask.put("by",user.get("email"));
+headers = Map();
+headers.put("x-desk-key",deskKey);
+headers.put("Content-Type","application/json");
+try
+{
+	answer = invokeurl
+	[
+		url :deskUrl + "/approve"
+		type :POST
+		body:ask.toString()
+		headers:headers
+	];
+	answer = answer.toMap();
+	response.put("text",ifnull(answer.get("message"),ifnull(answer.get("error"),"The deal desk did not record an approval.")));
+}
+catch (e)
+{
+	response.put("text","The deal desk could not be reached. Nothing was approved.");
+}
+return response;

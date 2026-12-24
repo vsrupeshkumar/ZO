@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, globSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -118,7 +118,7 @@ function mergeDefs(...defs) {
 	}
 	return Object.defineProperties({}, mergedDescriptors);
 }
-function esc$2(str) {
+function esc$3(str) {
 	return JSON.stringify(str);
 }
 function slugify(input) {
@@ -402,7 +402,7 @@ function members(proto, table) {
 	}
 }
 /** Shadows a prototype member with an own value, so a getter that builds from the instance runs once. */
-function own(inst, key, value, enumerable = true) {
+function own$1(inst, key, value, enumerable = true) {
 	Object.defineProperty(inst, key, {
 		configurable: true,
 		writable: true,
@@ -413,7 +413,7 @@ function own(inst, key, value, enumerable = true) {
 }
 /** Like {@link own}, for a member that was never an own data property and has to stay out of `Object.keys`. */
 function hide(inst, key, value) {
-	return own(inst, key, value, false);
+	return own$1(inst, key, value, false);
 }
 /** Adds members a table derives from the instance: each builds on first read and shadows as own data, and assignment shadows the same way, as when these were own properties. */
 /* @__NO_SIDE_EFFECTS__ */
@@ -424,10 +424,10 @@ function derived(computes, table) {
 			configurable: true,
 			enumerable: true,
 			get() {
-				return own(this, key, compute(this));
+				return own$1(this, key, compute(this));
 			},
 			set(value) {
-				own(this, key, value);
+				own$1(this, key, value);
 			}
 		});
 	}
@@ -437,10 +437,10 @@ function defineBound(proto, key, fn) {
 	Object.defineProperty(proto, key, {
 		configurable: true,
 		get() {
-			return this == null ? fn : own(this, key, fn.bind(this));
+			return this == null ? fn : own$1(this, key, fn.bind(this));
 		},
 		set(value) {
-			own(this, key, value);
+			own$1(this, key, value);
 		}
 	});
 }
@@ -759,6 +759,59 @@ function formatError(error, mapper = (issue) => issue.message) {
 	processError(error);
 	return fieldErrors;
 }
+/** Format a ZodError as a human-readable string in the following form.
+*
+* From
+*
+* ```ts
+* ZodError {
+*   issues: [
+*     {
+*       expected: 'string',
+*       code: 'invalid_type',
+*       path: [ 'username' ],
+*       message: 'Invalid input: expected string'
+*     },
+*     {
+*       expected: 'number',
+*       code: 'invalid_type',
+*       path: [ 'favoriteNumbers', 1 ],
+*       message: 'Invalid input: expected number'
+*     }
+*   ];
+* }
+* ```
+*
+* to
+*
+* ```
+* username
+*   ✖ Expected number, received string at "username
+* favoriteNumbers[0]
+*   ✖ Invalid input: expected number
+* ```
+*/
+function toDotPath(_path) {
+	const segs = [];
+	const path = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+	for (const seg of path) if (typeof seg === "number") segs.push(`[${seg}]`);
+	else if (typeof seg === "symbol") segs.push(`[${JSON.stringify(String(seg))}]`);
+	else if (/[^\w$]/.test(seg)) segs.push(`[${JSON.stringify(seg)}]`);
+	else {
+		if (segs.length) segs.push(".");
+		segs.push(seg);
+	}
+	return segs.join("");
+}
+function prettifyError(error) {
+	const lines = [];
+	const issues = [...error.issues].sort((a, b) => (a.path ?? []).length - (b.path ?? []).length);
+	for (const issue of issues) {
+		lines.push(`✖ ${issue.message}`);
+		if (issue.path?.length) lines.push(`  → at ${toDotPath(issue.path)}`);
+	}
+	return lines.join("\n");
+}
 // node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
 	return {
@@ -1027,7 +1080,8 @@ function datetime(args) {
 	return new RegExp(`^${dateSource}T(?:${timeRegex})$`);
 }
 var anyString = /^[\s\S]{0,}$/;
-var number$1 = /^-?\d+(?:\.\d+)?$/;
+var integer = /^-?\d+$/;
+var number$2 = /^-?\d+(?:\.\d+)?$/;
 var boolean$1 = /^(?:true|false)$/i;
 var lowercase = /^[^A-Z]*$/;
 var uppercase = /^[^a-z]*$/;
@@ -1450,7 +1504,7 @@ var $ZodType = /*@__PURE__*/ $constructor("$ZodType", (inst, def) => {
 		return hide(this, "~standard", standardProps(this));
 	},
 	set "~standard"(value) {
-		own(this, "~standard", value);
+		own$1(this, "~standard", value);
 	}
 });
 /** The Standard Schema surface for `inst`. Shared so wrappers can extend it without forcing it. */
@@ -1806,7 +1860,7 @@ var $ZodJWT = /*@__PURE__*/ $constructor("$ZodJWT", (inst, def) => {
 });
 var $ZodNumber = /*@__PURE__*/ $constructor("$ZodNumber", (inst, def) => {
 	$ZodType.init(inst, def);
-	inst._zod.pattern = number$1;
+	inst._zod.pattern = number$2;
 	inst._zod.parse = (payload, _ctx) => {
 		if (def.coerce) try {
 			payload.value = Number(payload.value);
@@ -2105,7 +2159,7 @@ var $ZodObjectJIT = /*@__PURE__*/ $constructor("$ZodObjectJIT", (inst, def) => {
 		for (const key of normalized.allKeys) {
 			if (key === "__proto__") continue;
 			const id = ids[key];
-			const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc$2(key);
+			const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc$3(key);
 			const isPresent = `${k} in input`;
 			const schema = shape[key];
 			const optin = schema?._zod?.optin;
@@ -2359,6 +2413,138 @@ function handleIntersectionResults(result, left, right) {
 	result.value = merged.data;
 	return result;
 }
+var $ZodRecord = /*@__PURE__*/ $constructor("$ZodRecord", (inst, def) => {
+	$ZodType.init(inst, def);
+	const memo = globalConfig.memoizer;
+	memo?.attach(inst);
+	inst._zod.parse = (payload, ctx) => {
+		const input = payload.value;
+		if (!isPlainObject(input)) {
+			payload.issues.push({
+				expected: "record",
+				code: "invalid_type",
+				input,
+				inst
+			});
+			return payload;
+		}
+		const proms = [];
+		const values = def.keyType._zod.values;
+		if (values && !def.partial) {
+			payload.value = memo ? memo.alloc(inst, payload, {}, ctx) : {};
+			const recordKeys = /* @__PURE__ */ new Set();
+			for (const key of values) if (typeof key === "string" || typeof key === "number" || typeof key === "symbol") {
+				recordKeys.add(typeof key === "number" ? key.toString() : key);
+				if (key === "__proto__") continue;
+				const keyResult = def.keyType._zod.run({
+					value: key,
+					issues: []
+				}, ctx);
+				if (keyResult instanceof Promise) throw new Error("Async schemas not supported in object keys currently");
+				if (keyResult.issues.length) {
+					payload.issues.push({
+						code: "invalid_key",
+						origin: "record",
+						issues: keyResult.issues.map((iss) => finalizeIssue(iss, ctx, config())),
+						input: key,
+						path: [key],
+						inst
+					});
+					continue;
+				}
+				const outKey = keyResult.value;
+				if (outKey === "__proto__") continue;
+				const result = def.valueType._zod.run({
+					value: input[key],
+					issues: []
+				}, ctx);
+				if (result instanceof Promise) proms.push(result.then((result) => {
+					if (result.issues.length) payload.issues.push(...prefixIssues(key, result.issues));
+					payload.value[outKey] = result.value;
+				}));
+				else {
+					if (result.issues.length) payload.issues.push(...prefixIssues(key, result.issues));
+					payload.value[outKey] = result.value;
+				}
+			}
+			let unrecognized;
+			for (const key in input) if (!recordKeys.has(key)) {
+				if (def.mode === "loose") {
+					if (key === "__proto__") continue;
+					payload.value[key] = input[key];
+				} else {
+					unrecognized = unrecognized ?? [];
+					unrecognized.push(key);
+				}
+			}
+			if (unrecognized && unrecognized.length > 0) payload.issues.push({
+				code: "unrecognized_keys",
+				input,
+				inst,
+				keys: unrecognized,
+				continue: true
+			});
+		} else {
+			payload.value = memo ? memo.alloc(inst, payload, {}, ctx) : {};
+			let unrecognized;
+			for (const key of Reflect.ownKeys(input)) {
+				if (key === "__proto__") continue;
+				if (!Object.prototype.propertyIsEnumerable.call(input, key)) continue;
+				let keyResult = def.keyType._zod.run({
+					value: key,
+					issues: []
+				}, ctx);
+				if (keyResult instanceof Promise) throw new Error("Async schemas not supported in object keys currently");
+				if (typeof key === "string" && number$2.test(key) && keyResult.issues.length) {
+					const retryResult = def.keyType._zod.run({
+						value: Number(key),
+						issues: []
+					}, ctx);
+					if (retryResult instanceof Promise) throw new Error("Async schemas not supported in object keys currently");
+					if (retryResult.issues.length === 0) keyResult = retryResult;
+				}
+				if (keyResult.issues.length) {
+					if (def.mode === "loose") payload.value[key] = input[key];
+					else if (values) {
+						unrecognized = unrecognized ?? [];
+						unrecognized.push(key);
+					} else payload.issues.push({
+						code: "invalid_key",
+						origin: "record",
+						issues: keyResult.issues.map((iss) => finalizeIssue(iss, ctx, config())),
+						input: key,
+						path: [key],
+						inst
+					});
+					continue;
+				}
+				const outKey = keyResult.value;
+				if (outKey === "__proto__") continue;
+				const result = def.valueType._zod.run({
+					value: input[key],
+					issues: []
+				}, ctx);
+				if (result instanceof Promise) proms.push(result.then((result) => {
+					if (result.issues.length) payload.issues.push(...prefixIssues(key, result.issues));
+					payload.value[outKey] = result.value;
+				}));
+				else {
+					if (result.issues.length) payload.issues.push(...prefixIssues(key, result.issues));
+					payload.value[outKey] = result.value;
+				}
+			}
+			if (unrecognized && unrecognized.length > 0) payload.issues.push({
+				code: "unrecognized_keys",
+				input,
+				inst,
+				keys: unrecognized,
+				continue: true
+			});
+		}
+		if (proms.length) return Promise.all(proms).then(() => payload);
+		return payload;
+	};
+});
 var $ZodEnum = /*@__PURE__*/ $constructor("$ZodEnum", (inst, def) => {
 	$ZodType.init(inst, def);
 	const values = getEnumValues(def.entries);
@@ -4240,6 +4426,107 @@ var intersectionProcessor = (schema, ctx, json, params) => {
 	json.allOf = allOf;
 	ctx.intersections.push(allOf);
 };
+/** JSON object keys are always strings, so a numeric record key schema is re-expressed over the
+* numeric-string form the record parser matches. Deferred to `finalize`, after the flatten: a key
+* behind a wrapper only carries its own `type` before then, and a union key only has its branches.
+*
+* A numeric bound cannot apply to a property name, so `minimum` and its siblings are dropped rather
+* than carried over: keeping them beside `type: "string"` reproduces the match-nothing schema this
+* exists to fix. A key that carries one therefore emits wider than the record parses — `z.record(z.number().min(5), V)`
+* accepts `"3"` — which is the deliberate trade, since throwing on it would reject an ordinary schema
+* outright. */
+function stringifyKeyNames(bySchema, json, visited) {
+	if (json.$ref) {
+		if (visited.has(json)) return json;
+		visited.add(json);
+		const def = bySchema.get(json)?.def;
+		if (!def) return json;
+		const inlined = stringifyKeyNames(bySchema, def, visited);
+		return inlined === def ? json : inlined;
+	}
+	for (const keyword of ["anyOf", "oneOf"]) {
+		const branches = json[keyword];
+		if (!Array.isArray(branches)) continue;
+		const mapped = branches.map((branch) => stringifyKeyNames(bySchema, branch, visited));
+		if (mapped.some((branch, i) => branch !== branches[i])) json = {
+			...json,
+			[keyword]: mapped
+		};
+	}
+	const types = Array.isArray(json.type) ? json.type : [json.type];
+	const numericType = !types.includes("string") && types.some((t) => t === "number" || t === "integer");
+	const values = json.enum ?? (json.const !== void 0 ? [json.const] : void 0);
+	if (!numericType && !values?.some((v) => typeof v === "number")) return json;
+	const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id, ...rest } = json;
+	if (rest.enum) rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
+	else if (typeof rest.const === "number") rest.const = String(rest.const);
+	if (!numericType) return rest;
+	rest.type = "string";
+	if (!values) rest.pattern = (types.includes("number") ? number$2 : integer).source;
+	return rest;
+}
+/** Every record of one conversion, so the carriers are found in a single pass rather than once per record. */
+var pendingRecords = /* @__PURE__ */ new WeakMap();
+function rewriteKeyNames(ctx) {
+	const bySchema = /* @__PURE__ */ new Map();
+	for (const entry of ctx.seen.values()) if (entry.def && !bySchema.has(entry.schema)) bySchema.set(entry.schema, entry);
+	const rewrites = /* @__PURE__ */ new Map();
+	for (const record of pendingRecords.get(ctx) ?? []) {
+		const seen = ctx.seen.get(record);
+		const names = (seen?.def ?? seen?.schema)?.propertyNames;
+		if (!names || names === true || rewrites.has(names)) continue;
+		const rewritten = stringifyKeyNames(bySchema, names, /* @__PURE__ */ new Set());
+		if (rewritten !== names) rewrites.set(names, rewritten);
+	}
+	if (!rewrites.size) return;
+	for (const entry of ctx.seen.values()) for (const carrier of [entry.schema, entry.def]) {
+		const rewritten = carrier && rewrites.get(carrier.propertyNames);
+		if (rewritten) carrier.propertyNames = rewritten;
+	}
+}
+var recordProcessor = (schema, ctx, _json, params) => {
+	const json = _json;
+	const def = schema._zod.def;
+	json.type = "object";
+	const keyType = def.keyType;
+	const patterns = aggregateChecks(keyType).patterns;
+	if (def.mode === "loose" && patterns && patterns.size > 0) {
+		const valueSchema = processSchema(def.valueType, ctx, {
+			...params,
+			path: [
+				...params.path,
+				"patternProperties",
+				"*"
+			]
+		});
+		json.patternProperties = {};
+		for (const pattern of patterns) assignProp(json.patternProperties, exactPattern(pattern).source, valueSchema);
+	} else {
+		if (ctx.target === "draft-07" || ctx.target === "draft-2020-12") {
+			json.propertyNames = processSchema(def.keyType, ctx, {
+				...params,
+				path: [...params.path, "propertyNames"]
+			});
+			let pending = pendingRecords.get(ctx);
+			if (!pending) {
+				pending = [];
+				pendingRecords.set(ctx, pending);
+				ctx.deferred.push(() => rewriteKeyNames(ctx));
+			}
+			pending.push(schema);
+		}
+		json.additionalProperties = processSchema(def.valueType, ctx, {
+			...params,
+			path: [...params.path, "additionalProperties"]
+		});
+	}
+	const keyValues = keyType._zod.values;
+	const omittableOnInput = ctx.io === "input" && inputOptin(def.valueType) !== void 0;
+	if (keyValues && !def.partial && !omittableOnInput) {
+		const validKeyValues = [...keyValues].filter((v) => typeof v === "string" || typeof v === "number");
+		if (validKeyValues.length > 0) json.required = validKeyValues.map(String);
+	}
+};
 var nullableProcessor = (schema, ctx, json, params) => {
 	const def = schema._zod.def;
 	const inner = processSchema(def.innerType, ctx, params);
@@ -4501,7 +4788,7 @@ var ZodType = /*@__PURE__*/ $constructor("ZodType", (inst, def) => {
 		});
 	},
 	set "~standard"(value) {
-		own(this, "~standard", value);
+		own$1(this, "~standard", value);
 	},
 	parse: function _parse(data, params) {
 		return parse(this, data, params, { callee: _parse });
@@ -4519,7 +4806,7 @@ var ZodType = /*@__PURE__*/ $constructor("ZodType", (inst, def) => {
 		return this?.safeParseAsync;
 	},
 	set spa(value) {
-		own(this, "spa", value);
+		own$1(this, "spa", value);
 	},
 	validate(data, params) {
 		return validate(this, data, params);
@@ -4870,7 +5157,7 @@ var ZodNumber = /*@__PURE__*/ $constructor("ZodNumber", (inst, def) => {
 		return this;
 	}
 }));
-function number(params) {
+function number$1(params) {
 	return /* @__PURE__ */ _number(ZodNumber, params);
 }
 var ZodNumberFormat = /*@__PURE__*/ $constructor("ZodNumberFormat", (inst, def) => {
@@ -5010,6 +5297,28 @@ function intersection(left, right) {
 		type: "intersection",
 		left,
 		right
+	});
+}
+var ZodRecord = /*@__PURE__*/ $constructor("ZodRecord", (inst, def) => {
+	_ensureDefaultMemoizer();
+	$ZodRecord.init(inst, def);
+	ZodType.init(inst, def);
+	inst._zod.processJSONSchema = (ctx, json, params) => recordProcessor(inst, ctx, json, params);
+	inst.keyType = def.keyType;
+	inst.valueType = def.valueType;
+});
+function record(keyType, valueType, params) {
+	if (!valueType || !valueType._zod) return new ZodRecord({
+		type: "record",
+		keyType: string(),
+		valueType: keyType,
+		...normalizeParams(valueType)
+	});
+	return new ZodRecord({
+		type: "record",
+		keyType,
+		valueType,
+		...normalizeParams(params)
 	});
 }
 var ZodEnum = /*@__PURE__*/ $constructor("ZodEnum", (inst, def) => {
@@ -6473,7 +6782,7 @@ var manifestSchema = object({
 	kind: literal("contextcourt-record"),
 	format: literal(MANIFEST_FORMAT),
 	datapack_id: string(),
-	number: number().int().positive(),
+	number: number$1().int().positive(),
 	/** The hash of the version before this one. */
 	previous: string().nullable(),
 	filed_at: string(),
@@ -7340,10 +7649,10 @@ var GENERIC_SUBJECT_WORDS = /* @__PURE__ */ new Set([
 	"status",
 	"unit"
 ]);
-var singular$1 = (w) => w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w;
+var singular$2 = (w) => w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w;
 /** "Fermat's Last Theorem" → "fermat last"; "the four-color theorem" → "four color". */
 function scienceSubject(raw) {
-	return foldScience(raw).toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2 && !FUNCTION_WORDS$1.has(t) && !GENERIC_SUBJECT_WORDS.has(singular$1(t))).map((t) => t === "colour" ? "color" : t).join(" ");
+	return foldScience(raw).toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2 && !FUNCTION_WORDS$1.has(t) && !GENERIC_SUBJECT_WORDS.has(singular$2(t))).map((t) => t === "colour" ? "color" : t).join(" ");
 }
 /** A clause boundary before the subject: "As of 2024, the Riemann hypothesis …" is about the hypothesis. */
 var CLAUSE = /[,;:—–]|\b(?:and|but|or|so|because|while|which|whereas|although|though|however|since|if|when|yes|no)\b/gi;
@@ -8316,9 +8625,9 @@ function subjectTokens(subject) {
 	subjectTokenCache.set(subject, tokens);
 	return tokens;
 }
-var singular = (w) => w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w;
+var singular$1 = (w) => w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w;
 function tokenizeSubject(subject) {
-	return new Set(subject.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOPWORDS.has(w)).map(singular));
+	return new Set(subject.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOPWORDS.has(w)).map(singular$1));
 }
 /**
 * Head nouns that name a KIND of thing, not WHICH thing. "ledger service" and
@@ -8357,7 +8666,7 @@ var GENERIC_HEAD_NOUNS = new Set([
 	`${w}s`,
 	`${w}es`,
 	...w.endsWith("y") ? [`${w.slice(0, -1)}ies`] : []
-].map(singular)));
+].map(singular$1)));
 /**
 * Do two subjects name the same thing, or overlapping things? They do when
 * they share a distinctive token. A shared generic head noun alone links
@@ -8395,7 +8704,7 @@ var FUNCTION_WORDS = /* @__PURE__ */ new Set([
 	"with"
 ]);
 /** Every word that tells two scopes apart, short ones included: "EU" / "US", "v1" / "v2", "4.2" / "4.3". */
-var scopeTokens = (subject) => new Set(subject.toLowerCase().split(/[^a-z0-9.]+/).map((w) => w.replace(/^\.+|\.+$/g, "")).filter((w) => w && !FUNCTION_WORDS.has(w)).map(singular));
+var scopeTokens = (subject) => new Set(subject.toLowerCase().split(/[^a-z0-9.]+/).map((w) => w.replace(/^\.+|\.+$/g, "")).filter((w) => w && !FUNCTION_WORDS.has(w)).map(singular$1));
 /**
 * Are two compatible subjects the same scope, or merely overlapping? When
 * both claims are already known to be about the same `environment`, the word
@@ -8485,7 +8794,7 @@ var RULE_STRENGTH = /\bwithout\s+(?:an?\s+)?(?:[\w-]+\s+){0,2}(?:exceptions?|wai
 function compareActs(a, b) {
 	const clean = (p, other) => (p.tail ?? "").replace(RULE_STRENGTH, " ").replace(/\bwithout\s+(?:an?\s+|the\s+)?([\w-]+)/gi, (m, x) => new RegExp(`\\b${x}\\b`, "i").test(other.originalText) ? m : " ").toLowerCase().trim();
 	const [x, y] = [clean(a, b), clean(b, a)];
-	const words = (s) => s.split(/[^a-z0-9.]+/).filter((w) => w && !ACTION_FILLER.has(w)).map(singular);
+	const words = (s) => s.split(/[^a-z0-9.]+/).filter((w) => w && !ACTION_FILLER.has(w)).map(singular$1);
 	const [ax, ay] = [x.startsWith("to ") ? words(x) : null, y.startsWith("to ") ? words(y) : null];
 	if (ax && ay) {
 		if (ax[0] !== ay[0]) return "different";
@@ -8612,7 +8921,7 @@ var word = (w) => {
 	return SAME[s] ?? s;
 };
 var rawWords = (s) => s.toLowerCase().replace(/sign[- ]offs?/g, "signoff").replace(/\bemail\s+address(?:es)?\b/g, "email").replace(/-facing\b/g, " facing").match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}_'’]*(?:[.-][\p{L}\p{N}_]+)*/gu) ?? [];
-var tokens = (s) => new Set(rawWords(s).flatMap((w) => FILLER$1.has(w) ? [] : [word(w)]));
+var tokens$1 = (s) => new Set(rawWords(s).flatMap((w) => FILLER$1.has(w) ? [] : [word(w)]));
 var within = (a, b) => [...a].every((x) => b.has(x));
 var equal = (a, b) => a.size === b.size && within(a, b);
 var NUMBER_WORD = {
@@ -8692,22 +9001,22 @@ var STYLES = {
 	"kebab-case": /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
 };
 var WEEKDAY = /\b(mon|tues|wednes|thurs|fri|satur|sun)days?\b/i;
-var MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
-var DAY = String.raw`(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?|(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b`;
+var MONTHS$1 = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+var DAY$1 = String.raw`(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?|(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b`;
 var dayOf = (m, at = 1) => {
 	if (!m) return void 0;
 	const month = (m[at] ?? m[at + 3])?.toLowerCase();
 	const day = m[at + 1] ?? m[at + 2];
-	return month && day ? `${String(MONTHS.indexOf(month) + 1).padStart(2, "0")}-${day.padStart(2, "0")}` : void 0;
+	return month && day ? `${String(MONTHS$1.indexOf(month) + 1).padStart(2, "0")}-${day.padStart(2, "0")}` : void 0;
 };
 function whenOf(s) {
-	const range = s.match(new RegExp(String.raw`\bfrom\s+${DAY}\s+(?:until|to|through|till)\s+${DAY}`, "i"));
+	const range = s.match(new RegExp(String.raw`\bfrom\s+${DAY$1}\s+(?:until|to|through|till)\s+${DAY$1}`, "i"));
 	if (range) return {
 		day: dayOf(range),
 		until: dayOf(range, 5)
 	};
 	const weekday = s.match(WEEKDAY)?.[1]?.toLowerCase();
-	const day = dayOf(s.match(new RegExp(String.raw`\bon\s+${DAY}`, "i")));
+	const day = dayOf(s.match(new RegExp(String.raw`\bon\s+${DAY$1}`, "i")));
 	return weekday || day ? {
 		...weekday ? { weekday } : {},
 		...day ? { day } : {}
@@ -8735,7 +9044,7 @@ var cut = (s) => {
 var placeOf = (rest) => {
 	const m = rest.match(/^(?:in|into|to|on|onto|outside|inside|within|from|via|through|at)\s+(.+)$/i);
 	if (!m || WEEKDAY.test(m[1])) return /* @__PURE__ */ new Set();
-	return tokens(cut(m[1].replace(/[,;.].*$/, ""))[0]);
+	return tokens$1(cut(m[1].replace(/[,;.].*$/, ""))[0]);
 };
 var onlyNew = (s) => /\bnew\b/i.test(s);
 /** The class of an act, once "write … to the logs" is seen for what it is. */
@@ -8750,7 +9059,7 @@ var LOG_WORDS = new Set(["log"].map(word));
 var minus = (a, b) => new Set([...a].filter((x) => !b.has(x)));
 var MEASURE = /\b(?:maximum|max|limit|cap|lifetime|ttl|expiry|expiration|duration|retention(?:\s+(?:period|window))?|window|period|timeout)\b/gi;
 var measured = (s) => {
-	return tokens(s.replace(MEASURE, " "));
+	return tokens$1(s.replace(MEASURE, " "));
 };
 var figureFrame = (of, raw, shape) => {
 	const figure = readFigure(raw.trim());
@@ -8774,10 +9083,10 @@ function ruleFrames(s) {
 	else if (m = s.match(new RegExp(String.raw`^(.+?)\s+(?:expires?|times?\s+out|lasts?)\s+(?:after\s+|for\s+)?(${QUANTITY})`, "i"))) add(figureFrame(m[1], m[2], "expiry"));
 	else if (m = s.match(new RegExp(String.raw`^(.+?)\s+(?:is|are)\s+(?:kept|retained|stored)\s+for\s+(${QUANTITY})`, "i"))) add(figureFrame(m[1], m[2], "kept"));
 	else if (m = s.match(new RegExp(String.raw`^(?:the\s+)?((?:[\w-]+\s+)*?(?:limit|cap|timeout|lifetime|ttl|retention\s+period|maximum)(?:\s+(?:for|of)\s+[^,;]+?)?)\s+(?:is|=)\s+(${QUANTITY})`, "i"))) add(figureFrame(m[1], m[2], "set"));
-	const scopeIn = (x) => tokens(x.match(/\b(?:for|in)\s+(?!favou?r)([^,;.]+)/i)?.[1] ?? "");
+	const scopeIn = (x) => tokens$1(x.match(/\b(?:for|in)\s+(?!favou?r)([^,;.]+)/i)?.[1] ?? "");
 	if (m = s.match(/^(?:(?:always|please)\s+)?(?:we\s+)?(?:use|run\s+(?:the\s+\w+\s+)?on|standardi[sz]e\s+on)\s+(?:the\s+(?:shared\s+)?)?([^,;]+?)(?:\s+((?:for|in)\s+[^,;]+?))?(?:,?\s+(?:not|never|instead\s+of|rather\s+than)\s+([^,;]+?))?(?:,?\s+((?:for|in)\s+[^,;]+))?$/i)) {
 		const scope = scopeIn(m[2] ?? m[4] ?? "");
-		const thing = tokens(m[1]);
+		const thing = tokens$1(m[1]);
 		if (thing.size && thing.size <= 3) add({
 			kind: "use",
 			thing,
@@ -8785,7 +9094,7 @@ function ruleFrames(s) {
 			onlyNew: onlyNew(m[2] ?? m[4] ?? "")
 		});
 		if (m[3]) {
-			const not = tokens(cut(m[3])[0]);
+			const not = tokens$1(cut(m[3])[0]);
 			if (not.size && not.size <= 3) add({
 				kind: "avoid",
 				thing: not,
@@ -8795,27 +9104,27 @@ function ruleFrames(s) {
 			});
 		}
 	} else if (m = s.match(/^(.+?)\s+(?:runs?|stores?\s+[\w ]+?|lives?)\s+(?:on|in)\s+([^,;]+?)(?:\s+(?:images?|clusters?))?(?:,\s+not\s+([^,;]+))?$/i)) {
-		const kind = tokens(s.match(/\b(images?|clusters?)\b/i)?.[1] ?? "");
-		const scope = tokens(m[1]);
+		const kind = tokens$1(s.match(/\b(images?|clusters?)\b/i)?.[1] ?? "");
+		const scope = tokens$1(m[1]);
 		add({
 			kind: "use",
-			thing: tokens(m[2]),
+			thing: tokens$1(m[2]),
 			scope: /* @__PURE__ */ new Set([...scope, ...kind]),
 			onlyNew: onlyNew(m[1])
 		});
 		if (m[3]) add({
 			kind: "avoid",
-			thing: tokens(m[3]),
+			thing: tokens$1(m[3]),
 			scope: kind,
 			onlyNew: onlyNew(m[1]),
 			except
 		});
 	}
 	if (m = s.match(new RegExp(String.raw`^([\w@./-]+(?:\s+[\w@./-]+)?)\s+${BANNED}\b(.*)$`, "i"))) {
-		const scope = /\bto\s+(?!be)/i.test(m[2]) ? null : tokens(m[2].replace(/^\s*(?:for|in)\b|[;,].*$/gi, " "));
+		const scope = /\bto\s+(?!be)/i.test(m[2]) ? null : tokens$1(m[2].replace(/^\s*(?:for|in)\b|[;,].*$/gi, " "));
 		if (scope) add({
 			kind: "avoid",
-			thing: tokens(m[1]),
+			thing: tokens$1(m[1]),
 			scope,
 			onlyNew: onlyNew(m[2]),
 			except
@@ -8823,7 +9132,7 @@ function ruleFrames(s) {
 	}
 	const never = (verb, object, rest, all = `${object} ${rest}`) => {
 		const v = actOf(verb, ` ${rest}`);
-		const things = tokens(object.replace(/\bor\b.*$/i, " "));
+		const things = tokens$1(object.replace(/\bor\b.*$/i, " "));
 		if (v === "other" || !things.size && v !== "deploy") return null;
 		return {
 			kind: "never",
@@ -8845,7 +9154,7 @@ function ruleFrames(s) {
 		const [object, rest] = cut(m[1]);
 		const verb = object.trim().split(/\s+/).at(-1).replace(/(?:ments?|s)$/i, "");
 		if (VERB_OF.get(stem$1(verb)) === "deploy") add(never(verb, minusLast(object, true), rest, m[1]));
-		else if (tokens(object).size <= 4) add({
+		else if (tokens$1(object).size <= 4) add({
 			kind: "avoid",
 			thing: usable(object),
 			scope: placeOf(rest),
@@ -8879,7 +9188,7 @@ function ruleFrames(s) {
 		if (v !== "other") add({
 			kind: "may",
 			verb: v,
-			object: v === "log" ? minus(tokens(m[1]), LOG_WORDS) : tokens(m[1]),
+			object: v === "log" ? minus(tokens$1(m[1]), LOG_WORDS) : tokens$1(m[1]),
 			place: v === "log" ? /* @__PURE__ */ new Set() : placeOf(m[3]),
 			outside: /\boutside\b/i.test(m[3]),
 			prod: PROD.test(s),
@@ -8889,7 +9198,7 @@ function ruleFrames(s) {
 	if (m = s.match(/^(.*?\b(?:deploy(?:ment)?s?|releases?))\s+(?:is|are)\s+(not\s+)?(?:allowed|permitted)\b(?!\s+to\b)(.*)$/i)) {
 		const same = {
 			verb: "deploy",
-			object: tokens(minusLast(m[1], true)),
+			object: tokens$1(minusLast(m[1], true)),
 			place: /* @__PURE__ */ new Set(),
 			outside: false,
 			prod: PROD.test(s),
@@ -8912,8 +9221,8 @@ function ruleFrames(s) {
 			verb: verb === "deploy" ? verb : null,
 			prod: PROD.test(event),
 			except,
-			event: minus(tokens(verb === "deploy" ? minusLast(event, true) : event), tokens("change facing production")),
-			step: tokens(step)
+			event: minus(tokens$1(verb === "deploy" ? minusLast(event, true) : event), tokens$1("change facing production")),
+			step: tokens$1(step)
 		});
 	};
 	if (m = s.match(/^(.+?)\s+(?:needs?|requires?|must\s+have|need\s+to\s+have)\s+(?:an?\s+)?(?:[\w-]+\s+)?(?:approvals?|sign-?\s?offs?)\b/i)) needs(m[1], "approval");
@@ -8922,18 +9231,18 @@ function ruleFrames(s) {
 		verb: "deploy",
 		prod: false,
 		except,
-		event: minus(tokens(m[1]), tokens("change facing")),
-		step: /* @__PURE__ */ new Set([[...tokens(m[2])].at(-1)])
+		event: minus(tokens$1(m[1]), tokens$1("change facing")),
+		step: /* @__PURE__ */ new Set([[...tokens$1(m[2])].at(-1)])
 	});
 	else if (m = s.match(/^(.+?)\s+must\s+(?:go|run|pass)\s+through\s+([^,;]+)/i)) needs(m[1], m[2]);
 	if (m = s.match(/^(?:changes\s+to\s+)?(.+?)\s+(?:go|goes)\s+through\s+(@[\w.-]+),\s+who\s+owns\b/i)) add({
 		kind: "owner",
-		of: tokens(m[1]),
+		of: tokens$1(m[1]),
 		who: m[2].toLowerCase()
 	});
 	else if (m = s.match(/^(.+?)\s+(?:is|are)\s+owned\s+by\s+(@[\w.-]+)/i)) add({
 		kind: "owner",
-		of: tokens(m[1]),
+		of: tokens$1(m[1]),
 		who: m[2].toLowerCase()
 	});
 	if (m = s.match(/^(?:[\w-]+\s+)?([a-z]+)s\s+(?:is|are|use|must\s+be)\s+(snake_case|camelCase|PascalCase|kebab-case)$/i)) add({
@@ -8945,7 +9254,7 @@ function ruleFrames(s) {
 }
 var minusLast = (s, dropEnvironment = false) => s.trim().split(/\s+/).slice(0, -1).filter((w) => !dropEnvironment || !PROD.test(w)).join(" ");
 /** "bare fetch calls" bans fetch. */
-var usable = (s) => tokens(s.replace(/\b(?:bare|raw|direct|plain|calls?|usage|uses?)\b/gi, " "));
+var usable = (s) => tokens$1(s.replace(/\b(?:bare|raw|direct|plain|calls?|usage|uses?)\b/gi, " "));
 /** Not a proposal: how things were, what was turned down, or a condition on something else. */
 var NOT_PROPOSED = /^(?:the\s+)?(?:old|previous|former|earlier|outdated)\b|^(?:previously|formerly|until\s+now|before\s+this)\b|\bused\s+to\b|^we\s+(?:rejected|considered|decided\s+against|previously)\b|^(?:why|because|since)\b/i;
 var isHistory = (sentence) => NOT_PROPOSED.test(sentence.replace(/^[\s>*+-]+/, ""));
@@ -8985,11 +9294,11 @@ function planFrames(s) {
 		const [verb = "", ...rest] = text.split(/\s+/);
 		const passive = text.match(PASSIVE);
 		if (passive && !/\b(?:no|not|never)\b/i.test(clause)) {
-			const all = tokens(clause);
+			const all = tokens$1(clause);
 			add({
 				kind: "do",
 				verb: actOf(passive[2], ` ${passive[3]}`),
-				object: tokens(passive[1]),
+				object: tokens$1(passive[1]),
 				all,
 				outside: /\boutside\b/i.test(clause),
 				prod: !NOT_PROD.test(clause) && PROD.test(clause),
@@ -9004,14 +9313,14 @@ function planFrames(s) {
 		const own = whenOf(clause);
 		const when = own ?? (/\b(?:right\s+after|immediately|straight\s+away|at\s+once)\b/i.test(clause) ? day : null);
 		day = own ?? day;
-		const without = [...clause.matchAll(WITHOUT)].map((x) => tokens(x[1]));
-		if (/^(?:skip|bypass)$/i.test(verb)) without.push(tokens(cut(tail)[0]));
+		const without = [...clause.matchAll(WITHOUT)].map((x) => tokens$1(x[1]));
+		if (/^(?:skip|bypass)$/i.test(verb)) without.push(tokens$1(cut(tail)[0]));
 		if (m = text.match(new RegExp(String.raw`^(?:set|raise|increase|lower|reduce|extend|bump|change|cap|limit|configure)\s+(?:the\s+)?(.+?)\s+(?:to|at)\s+(${QUANTITY})`, "i"))) add(figureFrame(m[1], m[2], /^(?:cap|limit)/i.test(verb) ? "cap" : "set"));
 		if (m = text.match(new RegExp(String.raw`\bexpire\s+(?:the\s+)?(.+?)\s+after\s+(${QUANTITY})`, "i"))) add(figureFrame(m[1], m[2], "expiry"));
 		if (m = text.match(new RegExp(String.raw`\b(?:delete|purge|remove)\s+(?:the\s+)?(.+?)\s+after\s+(${QUANTITY})`, "i"))) add(figureFrame(m[1], m[2], "kept"));
 		if (m = text.match(/^(?:assign|transfer|give|hand)\s+(?:the\s+)?(.+?)\s+(?:over\s+)?to\s+(@[\w.-]+)\s+as\s+(?:the\s+|its\s+)?(?:new\s+)?owner\b/i)) add({
 			kind: "owner",
-			of: tokens(m[1]),
+			of: tokens$1(m[1]),
 			who: m[2].toLowerCase()
 		});
 		if (m = text.match(new RegExp(String.raw`\b(?:accept|allow|give|offer)\s+(?:the\s+)?(.+?)\s+(?:of\s+)?up\s+to\s+(${QUANTITY})`, "i"))) add(figureFrame(m[1], m[2], "cap"));
@@ -9020,8 +9329,8 @@ function planFrames(s) {
 			if (m) add({
 				kind: "do",
 				verb: "use",
-				object: tokens(m[2]),
-				all: tokens(clause),
+				object: tokens$1(m[2]),
+				all: tokens$1(clause),
 				outside: false,
 				prod: false,
 				when,
@@ -9037,18 +9346,18 @@ function planFrames(s) {
 		add({
 			kind: "do",
 			verb: v,
-			all: tokens(done),
+			all: tokens$1(done),
 			outside: /\boutside\b/i.test(done),
 			prod: place,
 			when,
 			without,
 			sure: !ALTERED.test(clause),
-			object: v === "use" ? tokens(taken) : v === "log" || v === "store" || v === "give" ? tokens(tail.split(NOT_DONE)[0]) : tokens(cut(tail)[0])
+			object: v === "use" ? tokens$1(taken) : v === "log" || v === "store" || v === "give" ? tokens$1(tail.split(NOT_DONE)[0]) : tokens$1(cut(tail)[0])
 		});
 	}
 	if (m = s.match(/(@[\w.-]+)\b(.*?)\b(?:since|because|as)\s+(?:he|she|they)\s+owns?\s+(?:it|(.+?))[.!]?$/i)) add({
 		kind: "owner",
-		of: tokens((m[3] ?? m[2]).replace(/\b(?:sign\s+off|review|approve|changes?)\b/gi, " ")),
+		of: tokens$1((m[3] ?? m[2]).replace(/\b(?:sign\s+off|review|approve|changes?)\b/gi, " ")),
 		who: m[1].toLowerCase()
 	});
 	if (m = s.match(/`([\w-]+)`\s+([a-z]+)\b/)) add({
@@ -9064,8 +9373,8 @@ function codeFrames(line) {
 	return [...line.matchAll(/(?<![\w.])([a-zA-Z_$][\w$]*)\(/g)].map((m) => ({
 		kind: "do",
 		verb: "use",
-		object: tokens(m[1]),
-		all: tokens(line),
+		object: tokens$1(m[1]),
+		all: tokens$1(line),
 		outside: false,
 		prod: false,
 		when: null,
@@ -9191,13 +9500,13 @@ var disagree = (a, b) => a.kind === "figure" && b.kind === "figure" ? figures(a,
 */
 function restated(d, p) {
 	if (!p.whole) return false;
-	const FORM = tokens("use set raise lower increase reduce extend change configure cap limit expire keep retain allow never not capped limited lifetime maximum run standardise after image");
-	const extra = (allowed) => [...minus(tokens(p.sentence), /* @__PURE__ */ new Set([
+	const FORM = tokens$1("use set raise lower increase reduce extend change configure cap limit expire keep retain allow never not capped limited lifetime maximum run standardise after image");
+	const extra = (allowed) => [...minus(tokens$1(p.sentence), /* @__PURE__ */ new Set([
 		...allowed,
-		...tokens(d.sentence),
+		...tokens$1(d.sentence),
 		...FORM
 	]))].filter((w) => !/^\d/.test(w));
-	if (d.kind === "figure" && p.kind === "figure") return equal(d.of, p.of) && comparable(d.figure, p.figure) && close(d.figure.value, p.figure.value) && extra(/* @__PURE__ */ new Set([...tokens("percent hour half minute second quarter day week month year ms"), ...rawFigureWords(p.sentence)])).length === 0;
+	if (d.kind === "figure" && p.kind === "figure") return equal(d.of, p.of) && comparable(d.figure, p.figure) && close(d.figure.value, p.figure.value) && extra(/* @__PURE__ */ new Set([...tokens$1("percent hour half minute second quarter day week month year ms"), ...rawFigureWords(p.sentence)])).length === 0;
 	if (d.kind === "use" && p.kind === "use") return equal(d.thing, p.thing) && within(p.scope, d.scope) && extra(/* @__PURE__ */ new Set()).length === 0;
 	if (d.kind === "never" && p.kind === "never") return d.verb === p.verb && equal(d.object, p.object) && equal(d.place, p.place) && d.outside === p.outside && d.prod === p.prod && JSON.stringify(d.when) === JSON.stringify(p.when) && !p.except && !d.except && extra(/* @__PURE__ */ new Set()).length === 0;
 	return false;
@@ -9261,7 +9570,7 @@ var scoped = (p) => {
 		environment: named[0]
 	} : p;
 };
-var money = (n, unit) => {
+var money$1 = (n, unit) => {
 	const digits = n.toLocaleString("en-US", {
 		minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
 		maximumFractionDigits: 2
@@ -9291,7 +9600,7 @@ function floorConflict(planned, recorded) {
 	const scope = compareScope(ps, ds, plan.environment ?? null);
 	if (scope === "overlap" && ps !== ds && !sameKind(plan, decided)) return null;
 	const certain = scope === "same" && sameKind(plan, decided);
-	const at = money(gap.witness, gap.unit);
+	const at = money$1(gap.witness, gap.unit);
 	const about = certain ? { subject: ds } : {};
 	return {
 		plan: {
@@ -9880,7 +10189,7 @@ var caseFileSchema = object({
 		}),
 		reason: string(),
 		witness: object({
-			amount: number(),
+			amount: number$1(),
 			unit: string().optional(),
 			decisionApplies: boolean(),
 			planApplies: boolean()
@@ -11835,7 +12144,7 @@ var VERSIONS = [
 	"2025-03-26",
 	"2024-11-05"
 ];
-var text = (description) => ({
+var text$1 = (description) => ({
 	type: "string",
 	description
 });
@@ -11846,8 +12155,8 @@ var TOOLS = [
 		inputSchema: {
 			type: "object",
 			properties: {
-				plan: text("What you are about to do, in plain sentences."),
-				author: text("Your agent name, e.g. \"cursor\".")
+				plan: text$1("What you are about to do, in plain sentences."),
+				author: text$1("Your agent name, e.g. \"cursor\".")
 			},
 			required: ["plan"]
 		}
@@ -11858,9 +12167,9 @@ var TOOLS = [
 		inputSchema: {
 			type: "object",
 			properties: {
-				diff: text("The output of git diff against the base branch."),
-				ref: text("The pull request or branch, e.g. \"acme/app#12\"."),
-				author: text("Your agent name, e.g. \"cursor\".")
+				diff: text$1("The output of git diff against the base branch."),
+				ref: text$1("The pull request or branch, e.g. \"acme/app#12\"."),
+				author: text$1("Your agent name, e.g. \"cursor\".")
 			},
 			required: ["diff", "ref"]
 		}
@@ -11879,8 +12188,8 @@ var TOOLS = [
 						"amend"
 					]
 				},
-				id: text("The decision id."),
-				text: text("The words of the new decision, for add and amend.")
+				id: text$1("The decision id."),
+				text: text$1("The words of the new decision, for add and amend.")
 			},
 			required: ["kind", "id"]
 		}
@@ -11890,7 +12199,7 @@ var TOOLS = [
 		description: "Explain a past ruling in plain words, from the trace in Meko: the plan, what was read, the rule, the outcome and what would change it. Reads only.",
 		inputSchema: {
 			type: "object",
-			properties: { ruling: text("A plan id, a receipt, or \"last\".") },
+			properties: { ruling: text$1("A plan id, a receipt, or \"last\".") },
 			required: ["ruling"]
 		}
 	},
@@ -12083,7 +12392,7 @@ async function answerMcp(o, message) {
 			capabilities: { tools: {} },
 			serverInfo: {
 				name: "contextcourt",
-				version: "0.23.0"
+				version: "0.25.0"
 			}
 		});
 		case "ping": return reply({});
@@ -12283,7 +12592,7 @@ var ROOTED = /^(?:\.github\/copilot-instructions\.md|\.github\/instructions\/.+\
 var isRuleFile = (path) => NAMES.test(path) || ROOTED.test(path);
 /** A nested AGENTS.md speaks for its own folder. The dotted ones speak for the repository. */
 var folderOf = (path) => NAMES.test(path) && path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
-var ORDER = /\b(?:never|do not|don['’]?t|must|always|avoid|should(?: not|n['’]?t)?|only|required?|prefer)\b|^(?:no|use|follow)\s/i;
+var ORDER$1 = /\b(?:never|do not|don['’]?t|must|always|avoid|should(?: not|n['’]?t)?|only|required?|prefer)\b|^(?:no|use|follow)\s/i;
 /** Words that make a rule hold only sometimes, or only somewhere. */
 var SOMETIMES = /\b(?:unless|except|if|when|whenever|where|until|while|only|for now|without|outside|inside|within|during|before|after|more than|just|lightly|casually|blindly|bare|public api|always?\s+ask|prefer(?:red|ably)?|encouraged|recommended|optional|ideally|usually|generally|where possible|as an?|for (?!everything|all|commit|every)\w+|in (?!commit|this repo|the repo|new code|any commit|pull requests?\b|prs?\b)\S+)\b/i;
 /** A heading or a lead-in that ties what follows to one part of the project, or shows what is wrong. */
@@ -12291,18 +12600,18 @@ var PART = /[`/]|\b(?:when|if|for|tests?|testing|e2e|examples?|bad|wrong|docs?|d
 var NARROW = /\b(?:in|when|if|for|tests?|only|non-\w+)\b/i;
 var NEG = String.raw`(?:(?:you |we |agents? )?(?:must not|should not|do not|don['’]?t|never|cannot)(?: ever)?|avoid)`;
 var TICK = "`[^`]+`";
-var LIST = String.raw`${TICK}(?:(?:\s*,\s*(?:or |and )?|\s*\/\s*|\s+(?:or|and|nor)\s+)${TICK})*`;
+var LIST$1 = String.raw`${TICK}(?:(?:\s*,\s*(?:or |and )?|\s*\/\s*|\s+(?:or|and|nor)\s+)${TICK})*`;
 var FILLER = String.raw`(?:(?:the|any|to|a|an|files?|anything|code|under|in|inside|folders?|director(?:y|ies)|contents? of|generated|vendored|compiled|build|output|artifacts?|your|local)\s+)*`;
 var END = String.raw`(?:\s+(?:files?|folders?|director(?:y|ies)|types?|calls?|output|artifacts?))?`;
 var HANDS = String.raw`(?:manually |directly |hand-?\s?)`;
-var EDITS = new RegExp(String.raw`^${NEG}\s+(${HANDS})?(?:touch|edit|chang|modify|updat|alter)(?:e|ing|ying)?\s+${FILLER}(${LIST})${END}(\s+(?:by hand|manually|directly))?$`, "i");
-var COMMITS = new RegExp(String.raw`^${NEG}\s+(?:commit|check in|stage)(?:ting|ing)?\s+${FILLER}(${LIST})${END}(?:\s+to (?:git|the repo(?:sitory)?))?$`, "i");
+var EDITS = new RegExp(String.raw`^${NEG}\s+(${HANDS})?(?:touch|edit|chang|modify|updat|alter)(?:e|ing|ying)?\s+${FILLER}(${LIST$1})${END}(\s+(?:by hand|manually|directly))?$`, "i");
+var COMMITS = new RegExp(String.raw`^${NEG}\s+(?:commit|check in|stage)(?:ting|ing)?\s+${FILLER}(${LIST$1})${END}(?:\s+to (?:git|the repo(?:sitory)?))?$`, "i");
 var NOTHING_ELSE = /^(?:[\s,/]|\b(?:and|or|any|all|the|a|other|auto|generated|vendored|compiled|build|output|outputs|artifacts?|files?|folders?|director(?:y|ies)|code|content|contents|under|in|inside|like|such|as|etc)\b|[-.])*$/i;
 var SEVERAL = new RegExp(String.raw`^${NEG}\s+(commit|check in|edit|modify|touch)\s+(.*${TICK}.*)$`, "i");
-var RUNS = new RegExp(String.raw`^(?:${NEG}\s+(?:run|us|invok|execut|call|pass)(?:e|ing)?|no)\s+(?:the )?(${LIST})(?: commands?)?$`, "i");
+var RUNS = new RegExp(String.raw`^(?:${NEG}\s+(?:run|us|invok|execut|call|pass)(?:e|ing)?|no)\s+(?:the )?(${LIST$1})(?: commands?)?$`, "i");
 var PUSHES = /^(?:(?:do not|don['’]?t|never|must not)(?: ever)?)\s+(?:force[- ])?(?:push|commit)(?:\s+(?:or|and|\/)\s+(?:push|commit))?\s+(?:directly\s+)?to\s+(?:the\s+)?`?(main|master|develop|trunk)`?(?:\s*(?:\/|or|and)\s*`?(main|master|develop|trunk)`?)?(?:\s+(?:branch|directly))?$/i;
-var USES = new RegExp(String.raw`^(?:${NEG}\s+(?:us|call|import|introduc|writ)(?:e|ing)?|no)\s+(?:new |raw |bare |the |any )?(${LIST})${END}(?:\s+in new code)?$`, "i");
-var NOT_THAT = new RegExp(String.raw`^(?:always )?use\s+(${LIST})${END},?\s+(?:not|never|instead of|rather than)\s+(?:use |raw |bare |the )?(${LIST})${END}$`, "i");
+var USES = new RegExp(String.raw`^(?:${NEG}\s+(?:us|call|import|introduc|writ)(?:e|ing)?|no)\s+(?:new |raw |bare |the |any )?(${LIST$1})${END}(?:\s+in new code)?$`, "i");
+var NOT_THAT = new RegExp(String.raw`^(?:always )?use\s+(${LIST$1})${END},?\s+(?:not|never|instead of|rather than)\s+(?:use |raw |bare |the )?(${LIST$1})${END}$`, "i");
 var LOCKS = {
 	npm: ["package-lock.json"],
 	yarn: ["yarn.lock"],
@@ -12586,7 +12895,7 @@ function rulesIn(file, markdown) {
 					asks: found.asks,
 					folder: folderOf(file)
 				});
-			} else if (ORDER.test(sentence)) unread.push({
+			} else if (ORDER$1.test(sentence)) unread.push({
 				where,
 				text: sentence
 			});
@@ -13391,7 +13700,7 @@ var coverage = (r) => {
 	return `${many("read" in r ? r.read.length : r.rules.length, "rule")} read, ${many(r.unread.length, "other instruction")} it cannot check.`;
 };
 var NONE = "No file of agent instructions was found (AGENTS.md, CLAUDE.md, .github/copilot-instructions.md, .cursor/rules and the like).";
-var START = "To start, write one rule in AGENTS.md, for example: Do not edit files under `src/generated/`.";
+var START$1 = "To start, write one rule in AGENTS.md, for example: Do not edit files under `src/generated/`.";
 var unitOf = (r) => settledBy(r.rule) === "commits" ? "commit" : "change";
 /** What became of a rule, in one sentence. Shared by the terminal and the report. */
 function outcomeOf(r) {
@@ -13409,7 +13718,7 @@ function outcomeOf(r) {
 /** Broken rules first, then those that may have been, then the rest. */
 var worstFirst = (rules) => [...rules].sort((a, b) => Number(a.asks) - Number(b.asks) || b.broken.length - a.broken.length);
 function scanWords(s, all = false) {
-	if (!s.files.length) return `${NONE}\n${START}`;
+	if (!s.files.length) return `${NONE}\n${START$1}`;
 	const out = [`${many(s.files.length, "instruction file")}: ${s.files.map(clean).join(", ")}`, coverage(s)];
 	if (s.partial) out.push(s.partial);
 	for (const r of worstFirst(s.rules)) {
@@ -13422,7 +13731,7 @@ function scanWords(s, all = false) {
 	if (all && s.unread.length) {
 		out.push("", "Not checked:");
 		for (const u of s.unread) out.push(`  ${clean(u.where)}  ${short(u.text)}`);
-	} else if (!s.rules.length) out.push("", `None of them is a kind it can check. ${START}`);
+	} else if (!s.rules.length) out.push("", `None of them is a kind it can check. ${START$1}`);
 	return out.join("\n");
 }
 var HEAD_STOP = "This change breaks a rule written in this repository.";
@@ -13466,10 +13775,10 @@ function guardMarkdown(g) {
 	return out.join("\n");
 }
 /** GitHub reads these from the log and marks the files. A path is escaped, so it cannot add a command. */
-var esc$1 = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+var esc$2 = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
 var annotations = (g) => g.broken.flatMap((b) => b.hits.slice(0, 10).map((h) => {
-	const file = h.commit ? "" : `file=${esc$1(h.path).replace(/:/g, "%3A").replace(/,/g, "%2C")},`;
-	return `::${b.asking ? "warning" : "error"} ${file}title=ContextCourt::${esc$1(`${b.where} says: ${b.text}${h.commit ? ` (${h.path})` : ""}`)}`;
+	const file = h.commit ? "" : `file=${esc$2(h.path).replace(/:/g, "%3A").replace(/,/g, "%2C")},`;
+	return `::${b.asking ? "warning" : "error"} ${file}title=ContextCourt::${esc$2(`${b.where} says: ${b.text}${h.commit ? ` (${h.path})` : ""}`)}`;
 }));
 /**
 * The rules as decisions for a shared record. The id is the rule's own, so a
@@ -13499,8 +13808,8 @@ var asDecisions = (rules) => rules.flatMap((r) => {
 /** A scan as one file to send to someone: no script, nothing loaded from anywhere, no names of people. */
 /** The first line of every report, so that one is only ever written over another. */
 var REPORT_MARK = "<!doctype html><!-- ContextCourt report -->";
-var esc = (s) => clean(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-var CSS = `
+var esc$1 = (s) => clean(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+var CSS$1 = `
 :root{color-scheme:light dark;--ink:#16202c;--soft:#566273;--line:#d5dbe3;--page:#fff;--stop:#a8201a;--ok:#1b6b3a}
 @media(prefers-color-scheme:dark){:root{--ink:#e8edf3;--soft:#a3afbd;--line:#334050;--page:#10171f;--stop:#ff9a90;--ok:#83d6a2}}
 body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 Charter,"Bitstream Charter","Sitka Text",Cambria,serif}
@@ -13523,12 +13832,12 @@ function ruleHtml(r) {
 	const rows = r.broken.slice(-20).reverse().map((b) => {
 		const hit = b.hits[0];
 		const what = hit.commit ? hit.line ?? "" : hit.path;
-		return `<tr><td>${esc(b.sha.slice(0, 9))}</td><td>${esc(day(b.at))}</td><td>${esc(short(b.title, 90))}</td><td><code>${esc(short(what, 120))}</code></td></tr>`;
+		return `<tr><td>${esc$1(b.sha.slice(0, 9))}</td><td>${esc$1(day(b.at))}</td><td>${esc$1(short(b.title, 90))}</td><td><code>${esc$1(short(what, 120))}</code></td></tr>`;
 	});
 	return `<article>
-<blockquote>${esc(r.text)}</blockquote>
-<p class="soft"><code>${esc(r.where)}</code></p>
-<p${broken ? " class=\"stop\"" : kept ? " class=\"ok\"" : ""}>${esc(outcomeOf(r))}</p>
+<blockquote>${esc$1(r.text)}</blockquote>
+<p class="soft"><code>${esc$1(r.where)}</code></p>
+<p${broken ? " class=\"stop\"" : kept ? " class=\"ok\"" : ""}>${esc$1(outcomeOf(r))}</p>
 ${inDoubt(r) ? "<p>That is often. Ask whether the rule still holds before enforcing it.</p>" : ""}
 ${broken ? `<div class="wide"><table><thead><tr><th>Change</th><th>Date</th><th>Title</th><th>Where</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>${r.broken.length > SHOWN ? `<p class="soft">And ${r.broken.length - SHOWN} earlier.</p>` : ""}` : ""}
 </article>`;
@@ -13539,16 +13848,2422 @@ function reportHtml(s, name) {
 	return `${REPORT_MARK}
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>${esc(title)}</title><style>${CSS}</style></head><body><main>
-<h1>${esc(title)}</h1>
-<p>${esc(many(s.changes, "landed change"))} up to <code>${esc(s.head.slice(0, 9))}</code>, held against ${esc(s.files.join(", ") || "no instruction file")}. Each rule was tried only on what landed after it was written.</p>
-${s.partial ? `<p>${esc(s.partial)}</p>` : ""}
+<title>${esc$1(title)}</title><style>${CSS$1}</style></head><body><main>
+<h1>${esc$1(title)}</h1>
+<p>${esc$1(many(s.changes, "landed change"))} up to <code>${esc$1(s.head.slice(0, 9))}</code>, held against ${esc$1(s.files.join(", ") || "no instruction file")}. Each rule was tried only on what landed after it was written.</p>
+${s.partial ? `<p>${esc$1(s.partial)}</p>` : ""}
 <h2>The rules</h2>
 ${worstFirst(s.rules).map(ruleHtml).join("\n") || "<p>None.</p>"}
 <h2>What was not checked</h2>
-<p>${esc(many(s.unread.length, "other instruction"))} in those files could not be read as a rule this can settle. They stay with a person.</p>
-${s.unread.length ? `<details><summary>List them</summary><ul>${s.unread.slice(0, 500).map((u) => `<li><code>${esc(u.where)}</code> ${esc(short(u.text, 240))}</li>`).join("")}</ul></details>` : ""}
+<p>${esc$1(many(s.unread.length, "other instruction"))} in those files could not be read as a rule this can settle. They stay with a person.</p>
+${s.unread.length ? `<details><summary>List them</summary><ul>${s.unread.slice(0, 500).map((u) => `<li><code>${esc$1(u.where)}</code> ${esc$1(short(u.text, 240))}</li>`).join("")}</ul></details>` : ""}
 <p class="soft">Made by ContextCourt from git alone. No model was asked. To make one: <code>npx github:vsrupeshkumar/context-con scan --html report.html</code></p>
+</main></body></html>
+`;
+}
+// src/zoho/lab/parse.ts
+/**
+* Reads Deluge, Zoho's scripting language, into a tree the lab can run.
+*
+* Written from Zoho's published language guide. What it does not know it
+* refuses, with the line: a script half understood would be a false "all good".
+*/
+var NotUnderstood = class extends Error {
+	line;
+	constructor(line, message) {
+		super(message);
+		this.line = line;
+	}
+};
+var OPS = [
+	"&&",
+	"||",
+	"==",
+	"!=",
+	"<=",
+	">=",
+	"+=",
+	"-=",
+	"*=",
+	"/="
+];
+var TASKS = /* @__PURE__ */ new Set([
+	"invokeurl",
+	"invokeapi",
+	"sendmail",
+	"sendsms"
+]);
+/** Keys whose value may be a bare word: `type: POST`, `user: LOGINUSER`. */
+var BARE = /* @__PURE__ */ new Set([
+	"type",
+	"service",
+	"user",
+	"response-format",
+	"response-decoding"
+]);
+var RESERVED = new Set("if else for each in while try catch return info alert throw break continue".split(" "));
+/** Deep nesting would overflow the stack of whoever runs this. */
+var DEEPEST = 200;
+function tokens(src) {
+	const out = [];
+	let i = 0;
+	let line = 1;
+	const push = (k, s, start, at = line) => out.push({
+		k,
+		s,
+		start,
+		end: i,
+		line: at
+	});
+	while (i < src.length) {
+		const c = src[i];
+		if (c === "\n") {
+			line++;
+			i++;
+		} else if (/[\s\u200b-\u200d\u2060\ufeff]/.test(c)) i++;
+		else if (src.startsWith("//", i)) while (i < src.length && src[i] !== "\n") i++;
+		else if (src.startsWith("/*", i)) {
+			const end = src.indexOf("*/", i + 2);
+			if (end < 0) throw new NotUnderstood(line, "A comment is never closed.");
+			line += src.slice(i, end).split("\n").length - 1;
+			i = end + 2;
+		} else if (c === "\"" || c === "'") {
+			const start = i++;
+			const at = line;
+			let s = "";
+			while (src[i] !== c) {
+				if (i >= src.length) throw new NotUnderstood(at, "A text is never closed.");
+				if (src[i] === "\n") line++;
+				if (src[i] === "\\") {
+					const e = src[++i] ?? "";
+					s += {
+						n: "\n",
+						t: "	",
+						r: "\r"
+					}[e] ?? e;
+					i++;
+				} else s += src[i++];
+			}
+			i++;
+			push("str", s, start, at);
+		} else if (/\d/.test(c)) {
+			const start = i;
+			while (/\d/.test(src[i] ?? "")) i++;
+			if (src[i] === "." && /\d/.test(src[i + 1] ?? "")) {
+				i++;
+				while (/\d/.test(src[i] ?? "")) i++;
+			}
+			push("num", src.slice(start, i), start);
+		} else if (/[A-Za-z_$]/.test(c)) {
+			const start = i;
+			while (/[\w$]/.test(src[i] ?? "")) i++;
+			push("id", src.slice(start, i), start);
+		} else {
+			const start = i;
+			const two = src.slice(i, i + 2);
+			const op = OPS.includes(two) ? two : c;
+			if (op.length === 1 && !"+-*/%<>=!.,:;(){}[]".includes(op)) throw new NotUnderstood(line, `"${c}" is not Deluge the lab knows.`);
+			i += op.length;
+			push("op", op, start);
+		}
+	}
+	push("end", "", i);
+	return out;
+}
+function parseDeluge(source) {
+	const toks = tokens(source);
+	let p = 0;
+	let depth = 0;
+	const peek = (n = 0) => toks[Math.min(p + n, toks.length - 1)];
+	const is = (s, n = 0) => (peek(n).k === "op" || peek(n).k === "id") && peek(n).s === s;
+	const fail = (what) => {
+		const t = peek();
+		throw new NotUnderstood(t.line, `Expected ${what}, found ${t.k === "end" ? "the end" : `"${t.s}"`}.`);
+	};
+	const take = (s) => is(s) ? toks[p++] : fail(`"${s}"`);
+	const maybe = (s) => is(s) && !!toks[p++];
+	const id = () => peek().k === "id" ? toks[p++].s : fail("a name");
+	const deeper = (f) => {
+		if (++depth > DEEPEST) throw new NotUnderstood(peek().line, "This is nested too deeply.");
+		try {
+			return f();
+		} finally {
+			depth--;
+		}
+	};
+	const from = (t) => ({
+		line: t.line,
+		start: t.start,
+		end: toks[p - 1].end
+	});
+	const args = (close) => {
+		const out = [];
+		while (!is(close)) {
+			const e = expr();
+			out.push(maybe(":") ? {
+				t: "map",
+				pairs: [[e, expr()]],
+				...from(e)
+			} : e);
+			if (!maybe(",")) break;
+		}
+		take(close);
+		return out;
+	};
+	/** `invokeurl [ url: … type: POST ]` and its relatives. */
+	const task = (t) => {
+		take("[");
+		const pairs = [];
+		while (!is("]")) {
+			let key = id();
+			while (is("-") && peek(1).k === "id") {
+				p++;
+				key += `-${id()}`;
+			}
+			take(":");
+			const v = peek();
+			if (BARE.has(key.toLowerCase()) && v.k === "id" && !is(".", 1) && !is("(", 1)) {
+				p++;
+				pairs.push([key.toLowerCase(), {
+					t: "lit",
+					v: v.s,
+					...from(v)
+				}]);
+			} else pairs.push([key.toLowerCase(), expr()]);
+			if (!maybe(",")) maybe(";");
+		}
+		take("]");
+		return {
+			t: "task",
+			task: t.s.toLowerCase(),
+			with: pairs,
+			...from(t)
+		};
+	};
+	const primary = () => {
+		const t = peek();
+		if (t.k === "str") {
+			p++;
+			return {
+				t: "lit",
+				v: t.s,
+				...from(t)
+			};
+		}
+		if (t.k === "num") {
+			p++;
+			const n = Number(t.s);
+			return {
+				t: "lit",
+				v: Number.isInteger(n) && !Number.isSafeInteger(n) ? t.s : n,
+				...from(t)
+			};
+		}
+		if (maybe("(")) {
+			const e = expr();
+			take(")");
+			return e;
+		}
+		if (maybe("{")) {
+			if (maybe("}")) return {
+				t: "map",
+				pairs: [],
+				...from(t)
+			};
+			const first = expr();
+			if (!is(":")) return {
+				t: "list",
+				items: [first, ...maybe(",") ? args("}") : (take("}"), [])],
+				...from(t)
+			};
+			const pairs = [];
+			for (let k = first;; k = expr()) {
+				take(":");
+				pairs.push([k, expr()]);
+				if (!maybe(",") || is("}")) break;
+			}
+			take("}");
+			return {
+				t: "map",
+				pairs,
+				...from(t)
+			};
+		}
+		if (t.k !== "id") return fail("a value");
+		p++;
+		if (is("[") && TASKS.has(t.s.toLowerCase())) return task(t);
+		const word = t.s === "null" ? null : t.s === "true" ? true : t.s === "false" ? false : void 0;
+		if (word !== void 0) return {
+			t: "lit",
+			v: word,
+			...from(t)
+		};
+		return {
+			t: "name",
+			name: t.s,
+			...from(t)
+		};
+	};
+	const postfix = () => {
+		const t = peek();
+		let e = primary();
+		for (;;) if (maybe(".")) e = {
+			t: "member",
+			of: e,
+			name: id(),
+			...from(t)
+		};
+		else if (maybe("(")) e = {
+			t: "call",
+			fn: e,
+			args: args(")"),
+			...from(t)
+		};
+		else if (is("[")) {
+			const at = peek().line;
+			p++;
+			const inside = expr();
+			if (!is("]")) throw new NotUnderstood(at, "Fetching Creator records by criteria is not something the lab can run yet.");
+			take("]");
+			if (inside.t === "bin") throw new NotUnderstood(at, "Fetching Creator records by criteria is not something the lab can run yet.");
+			e = {
+				t: "index",
+				of: e,
+				at: inside,
+				...from(t)
+			};
+		} else return e;
+	};
+	const unary = () => deeper(() => {
+		const t = peek();
+		if (maybe("!")) return {
+			t: "not",
+			e: unary(),
+			...from(t)
+		};
+		if (maybe("-")) return {
+			t: "neg",
+			e: unary(),
+			...from(t)
+		};
+		return postfix();
+	});
+	const LEVELS = [
+		["||"],
+		["&&"],
+		["==", "!="],
+		[
+			"<",
+			">",
+			"<=",
+			">="
+		],
+		["+", "-"],
+		[
+			"*",
+			"/",
+			"%"
+		]
+	];
+	const binary = (level) => {
+		if (level === LEVELS.length) return unary();
+		const t = peek();
+		let a = binary(level + 1);
+		while (peek().k === "op" && LEVELS[level].includes(peek().s)) a = {
+			t: "bin",
+			op: toks[p++].s,
+			a,
+			b: binary(level + 1),
+			...from(t)
+		};
+		return a;
+	};
+	const expr = () => deeper(() => binary(0));
+	const block = () => {
+		take("{");
+		const out = [];
+		while (!is("}")) {
+			if (peek().k === "end") fail("\"}\"");
+			const s = statement();
+			if (s) out.push(s);
+		}
+		take("}");
+		return out;
+	};
+	const statement = () => deeper(() => {
+		const t = peek();
+		if (maybe(";")) return null;
+		const done = (s) => {
+			maybe(";");
+			return {
+				...s,
+				...from(t)
+			};
+		};
+		if (is("if") && is("(", 1)) {
+			const arms = [];
+			do {
+				take("if");
+				take("(");
+				const when = expr();
+				take(")");
+				arms.push({
+					when,
+					body: block()
+				});
+			} while (is("else") && is("if", 1) && p++ >= 0);
+			if (maybe("else")) arms.push({
+				when: null,
+				body: block()
+			});
+			return done({
+				t: "if",
+				arms
+			});
+		}
+		if (is("for") && is("each", 1)) {
+			p += 2;
+			const index = is("index") && !is("in", 1) && p++ >= 0;
+			const name = id();
+			take("in");
+			return done({
+				t: "each",
+				name,
+				index,
+				of: expr(),
+				body: block()
+			});
+		}
+		if (is("while") && is("(", 1)) {
+			p += 2;
+			const when = expr();
+			take(")");
+			return done({
+				t: "while",
+				when,
+				body: block()
+			});
+		}
+		if (maybe("try")) {
+			const body = block();
+			take("catch");
+			take("(");
+			const name = id();
+			take(")");
+			return done({
+				t: "try",
+				body,
+				name,
+				rescue: block()
+			});
+		}
+		if (maybe("return")) return done({
+			t: "return",
+			e: is(";") || is("}") ? null : expr()
+		});
+		if (is("cancel") && is("submit", 1)) {
+			p += 2;
+			return done({ t: "cancel" });
+		}
+		if (is("insert") && is("into", 1)) {
+			p += 2;
+			const form = id();
+			take("[");
+			const fields = [];
+			while (!is("]")) {
+				const key = id();
+				take("=");
+				fields.push([key, expr()]);
+				if (!maybe(",")) maybe(";");
+			}
+			take("]");
+			return done({
+				t: "insert",
+				form,
+				fields
+			});
+		}
+		for (const w of ["break", "continue"]) if (is(w) && p++ >= 0) return done({ t: w });
+		for (const w of [
+			"info",
+			"alert",
+			"throw"
+		]) if (is(w) && !is("=", 1) && !is(".", 1) && p++ >= 0) return done({
+			t: w,
+			e: expr()
+		});
+		const e = expr();
+		const op = [
+			"=",
+			"+=",
+			"-=",
+			"*=",
+			"/="
+		].find((o) => is(o));
+		if (!op) return done({
+			t: "do",
+			e
+		});
+		if (e.t !== "name" && e.t !== "member") return fail("a name before the \"=\"");
+		p++;
+		return done({
+			t: "set",
+			to: e,
+			op,
+			e: expr()
+		});
+	});
+	/** `void automation.name(Int dealId) {`: two names in a row, then a bracket. */
+	const declares = () => {
+		if (peek().k !== "id" || peek(1).k !== "id" || RESERVED.has(peek().s)) return false;
+		let n = 2;
+		while (is(".", n) && peek(n + 1).k === "id") n += 2;
+		return is("(", n);
+	};
+	const fns = /* @__PURE__ */ new Map();
+	const loose = [];
+	while (peek().k !== "end") if (declares()) {
+		p++;
+		let name = id();
+		while (maybe(".")) name += `.${id()}`;
+		take("(");
+		const params = [];
+		while (!is(")")) {
+			id();
+			params.push(id());
+			if (!maybe(",")) break;
+		}
+		take(")");
+		fns.set(name, {
+			name,
+			params,
+			body: block()
+		});
+	} else {
+		const s = statement();
+		if (s) loose.push(s);
+	}
+	const first = [...fns.values()][0];
+	if (!loose.length && !first) throw new NotUnderstood(1, "There is no script here.");
+	return {
+		source,
+		fns,
+		main: loose.length ? {
+			name: "",
+			params: [],
+			body: loose
+		} : first
+	};
+}
+/** Every expression and statement in a program, for looking things up in it. */
+function* walk(node) {
+	if (Array.isArray(node)) for (const n of node) yield* walk(n);
+	else if (node instanceof Map) for (const n of node.values()) yield* walk(n);
+	else if (node && typeof node === "object") {
+		if ("t" in node && "line" in node) yield node;
+		for (const v of Object.values(node)) if (typeof v === "object") yield* walk(v);
+	}
+}
+// src/zoho/lab/value.ts
+/** Deluge's values, and the built-in functions on them. */
+var DMap = class {
+	m;
+	constructor(m = /* @__PURE__ */ new Map()) {
+		this.m = m;
+	}
+};
+var DTime = class {
+	ms;
+	dateOnly;
+	constructor(ms, dateOnly = false) {
+		this.ms = ms;
+		this.dateOnly = dateOnly;
+	}
+};
+/** Something the running script did wrong. Deluge's try and catch can catch it. */
+var DelugeError = class extends Error {
+	by;
+	data;
+	constructor(message, by = "System", data = null) {
+		super(message);
+		this.by = by;
+		this.data = data;
+	}
+};
+/** Something the lab cannot do. Nothing catches it, so it can never pass for a result. */
+var Unknown = class extends Error {};
+/** The script used up what it may use. Zoho stops such a run, and try and catch cannot stop that. */
+var Stopped = class extends Error {};
+var BIGGEST = 2e5;
+var MANY = 2e4;
+var two = (n) => String(n).padStart(2, "0");
+var MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+function timeText(t, pattern = t.dateOnly ? "yyyy-MM-dd" : "yyyy-MM-dd'T'HH:mm:ss'+00:00'") {
+	const d = new Date(t.ms);
+	const part = {
+		yyyy: String(d.getUTCFullYear()),
+		yy: String(d.getUTCFullYear()).slice(2),
+		MMMM: d.toLocaleString("en-US", {
+			month: "long",
+			timeZone: "UTC"
+		}),
+		MMM: MONTHS[d.getUTCMonth()],
+		MM: two(d.getUTCMonth() + 1),
+		dd: two(d.getUTCDate()),
+		HH: two(d.getUTCHours()),
+		hh: two(d.getUTCHours() % 12 || 12),
+		mm: two(d.getUTCMinutes()),
+		ss: two(d.getUTCSeconds()),
+		a: d.getUTCHours() < 12 ? "AM" : "PM"
+	};
+	return pattern.replace(/'([^']*)'|yyyy|yy|MMMM|MMM|MM|dd|HH|hh|mm|ss|a/g, (m, q) => q ?? part[m] ?? m);
+}
+/** As JSON text. A list held twice is written twice, so the length is what must be limited. */
+function json(v) {
+	let size = 0;
+	const go = (x, deep) => {
+		if (deep > 60) throw new Stopped("A value is nested too deeply.");
+		const s = x instanceof DMap ? `{${[...x.m].map(([k, y]) => `${JSON.stringify(k)}:${go(y, deep + 1)}`).join(",")}}` : Array.isArray(x) ? `[${x.map((y) => go(y, deep + 1)).join(",")}]` : x instanceof DTime ? JSON.stringify(timeText(x)) : JSON.stringify(x);
+		if ((size += s.length) > BIGGEST * 10) throw new Stopped("A value grew too large.");
+		return s;
+	};
+	return go(v, 0);
+}
+var text = (v) => typeof v === "string" ? v : v instanceof DTime ? timeText(v) : json(v);
+/** Plain JSON into Deluge's values. */
+function toValue(x) {
+	if (Array.isArray(x)) return x.map(toValue);
+	if (x && typeof x === "object") return new DMap(new Map(Object.entries(x).map(([k, v]) => [k, toValue(v)])));
+	return typeof x === "string" || typeof x === "number" || typeof x === "boolean" ? x : null;
+}
+var copy = (v) => toValue(JSON.parse(json(v)));
+var parsed = (s) => {
+	try {
+		return toValue(JSON.parse(s));
+	} catch {
+		throw new DelugeError(`"${s.slice(0, 40)}" is not JSON`);
+	}
+};
+var number = (v) => {
+	const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+	if (Number.isNaN(n)) throw new DelugeError(`${v === null ? "null" : `"${text(v).slice(0, 40)}"`} is not a number`);
+	return n;
+};
+/** Ids stay text when they are too long for a number, so none is ever rounded into another. */
+var long = (v) => {
+	const s = typeof v === "string" ? v.trim() : v;
+	if (typeof s === "string" && /^\d{16,}$/.test(s)) return s;
+	return Math.trunc(number(s));
+};
+var same = (a, b) => {
+	if (a === null || b === null) return a === b;
+	if (typeof a === "object" || typeof b === "object") return text(a) === text(b);
+	return a === b || String(a) === String(b);
+};
+var truth = (v) => {
+	if (typeof v === "boolean") return v;
+	if (v === "true" || v === "false") return v === "true";
+	throw new DelugeError("A condition is neither true nor false");
+};
+var empty = (v) => v === null || v === "" || Array.isArray(v) && !v.length || v instanceof DMap && !v.m.size;
+var limited = (s) => {
+	if (s.length > BIGGEST) throw new Stopped("A text grew too long.");
+	return s;
+};
+function operate(op, a, b) {
+	if (op === "==") return same(a, b);
+	if (op === "!=") return !same(a, b);
+	if (op === "+" && (typeof a === "string" || typeof b === "string")) {
+		if (typeof a !== "string" || typeof b !== "string" || /\D/.test(a) || /\D/.test(b) || a === "" || b === "") return limited(text(a) + text(b));
+		return limited(a + b);
+	}
+	const [x, y] = a instanceof DTime && b instanceof DTime ? [a.ms, b.ms] : [number(a), number(b)];
+	if ((op === "/" || op === "%") && y === 0) throw new DelugeError("Divided by zero");
+	return {
+		"+": () => x + y,
+		"-": () => x - y,
+		"*": () => x * y,
+		"/": () => x / y,
+		"%": () => x % y,
+		"<": () => x < y,
+		">": () => x > y,
+		"<=": () => x <= y,
+		">=": () => x >= y
+	}[op]();
+}
+/** A pattern that repeats a group can take forever, so the lab does not run one. */
+var pattern = (s, length, flags = "") => {
+	const repeats = (s.match(/[*+?{]/g) ?? []).length;
+	if (/\)[*+?{]/.test(s) || /\\[1-9k]/.test(s) || length ** (repeats + 1) > 1e7) throw new Unknown(`the pattern "${s.slice(0, 60)}" on a text this long`);
+	try {
+		return new RegExp(s, flags);
+	} catch {
+		throw new DelugeError(`"${s}" is not a pattern`);
+	}
+};
+var escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var FREE = {
+	map: () => new DMap(),
+	list: () => [],
+	collection: (...a) => a.length && a.every((x) => x instanceof DMap) ? new DMap(new Map(a.flatMap((x) => [...x.m]))) : a,
+	ifnull: (a = null, b = null) => a === null ? b : a,
+	isnull: (a = null) => a === null,
+	isempty: (a = null) => empty(a),
+	isblank: (a = null) => empty(a),
+	if: (c = null, a = null, b = null) => truth(c) ? a : b,
+	encodeurl: (s = "") => encodeURIComponent(text(s)),
+	max: (a = null, b = null) => Math.max(number(a), number(b)),
+	min: (a = null, b = null) => Math.min(number(a), number(b)),
+	abs: (a = null) => Math.abs(number(a)),
+	ceil: (a = null) => Math.ceil(number(a)),
+	floor: (a = null) => Math.floor(number(a)),
+	tostring: (a = null) => text(a),
+	tolong: (a = null) => long(a)
+};
+var hash = (kind) => (s = "") => createHash(kind).update(text(s)).digest("hex");
+var PURE = {
+	"zoho.encryption.md5": hash("md5"),
+	"zoho.encryption.sha1": hash("sha1"),
+	"zoho.encryption.sha256": hash("sha256"),
+	"zoho.encryption.base64encode": (s = "") => Buffer.from(text(s)).toString("base64"),
+	"zoho.encryption.base64decode": (s = "") => Buffer.from(text(s), "base64").toString("utf8"),
+	"zoho.encryption.urlencode": (s = "") => encodeURIComponent(text(s))
+};
+/** A function that needs nothing from outside, by its full name. */
+var pureFunction = (name) => {
+	const k = name.toLowerCase();
+	return Object.hasOwn(FREE, k) ? FREE[k] : Object.hasOwn(PURE, k) ? PURE[k] : void 0;
+};
+var MAP = {
+	insert: (m, ...a) => {
+		for (const x of a) MAP.putall(m, x);
+		return null;
+	},
+	put: (m, k = null, v = null) => {
+		if (m.size > MANY) throw new Stopped("A map grew too large.");
+		m.set(text(k), v);
+		return null;
+	},
+	get: (m, k = null) => m.get(text(k)) ?? null,
+	getjson: (m, k = null) => m.get(text(k)) ?? null,
+	putall: (m, o = null) => {
+		if (o instanceof DMap) for (const [k, v] of o.m) m.set(k, v);
+		return null;
+	},
+	containkey: (m, k = null) => m.has(text(k)),
+	containskey: (m, k = null) => m.has(text(k)),
+	containvalue: (m, v = null) => [...m.values()].some((x) => same(x, v)),
+	remove: (m, k = null) => {
+		const v = m.get(text(k)) ?? null;
+		m.delete(text(k));
+		return v;
+	},
+	size: (m) => m.size,
+	keys: (m) => [...m.keys()],
+	values: (m) => [...m.values()],
+	clear: (m) => (m.clear(), null)
+};
+var LIST = {
+	insert: (l, ...a) => LIST.addall(l, a),
+	add: (l, v = null) => {
+		if (l.length > MANY) throw new Stopped("A list grew too large.");
+		l.push(v);
+		return null;
+	},
+	addall: (l, o = null) => {
+		if (!Array.isArray(o)) throw new DelugeError("addAll needs a list");
+		if (l.length + o.length > MANY) throw new Stopped("A list grew too large.");
+		l.push(...o);
+		return null;
+	},
+	get: (l, i = null) => {
+		const n = number(i);
+		if (n < 0 || n >= l.length) throw new DelugeError(`Given index ${n} is greater than the list size`);
+		return l[n] ?? null;
+	},
+	size: (l) => l.length,
+	contains: (l, v = null) => l.some((x) => same(x, v)),
+	indexof: (l, v = null) => l.findIndex((x) => same(x, v)),
+	remove: (l, i = null) => l.splice(number(i), 1)[0] ?? null,
+	removeelement: (l, v = null) => {
+		const i = l.findIndex((x) => same(x, v));
+		if (i >= 0) l.splice(i, 1);
+		return null;
+	},
+	distinct: (l) => l.filter((x, i) => l.findIndex((y) => same(x, y)) === i),
+	sublist: (l, a = 0, b = null) => l.slice(number(a), b === null ? void 0 : number(b)),
+	sort: (l, up = true) => [...l].sort((a, b) => (typeof a === "number" && typeof b === "number" ? a - b : text(a).localeCompare(text(b))) * (up === false ? -1 : 1)),
+	tostring: (l, by) => by === void 0 ? json(l) : l.map(text).join(text(by)),
+	tojsonlist: (l) => l,
+	tolist: (l) => l
+};
+var TEXT = {
+	length: (s) => s.length,
+	trim: (s) => s.trim(),
+	touppercase: (s) => s.toUpperCase(),
+	tolowercase: (s) => s.toLowerCase(),
+	contains: (s, x = "") => s.includes(text(x)),
+	containsignorecase: (s, x = "") => s.toLowerCase().includes(text(x).toLowerCase()),
+	equalsignorecase: (s, x = "") => s.toLowerCase() === text(x).toLowerCase(),
+	startswith: (s, x = "") => s.startsWith(text(x)),
+	endswith: (s, x = "") => s.endsWith(text(x)),
+	indexof: (s, x = "") => s.indexOf(text(x)),
+	lastindexof: (s, x = "") => s.lastIndexOf(text(x)),
+	substring: (s, a = 0, b = null) => s.slice(number(a), b === null ? void 0 : number(b)),
+	subtext: (s, a = 0, b = null) => s.slice(number(a), b === null ? void 0 : number(b)),
+	getprefix: (s, x = "") => s.includes(text(x)) ? s.slice(0, s.indexOf(text(x))) : null,
+	getsuffix: (s, x = "") => s.includes(text(x)) ? s.slice(s.indexOf(text(x)) + text(x).length) : null,
+	remove: (s, x = "") => s.split(text(x)).join(""),
+	replaceall: (s, a = "", b = "", literal = false) => limited(s.replace(literal === true ? new RegExp(escaped(text(a)), "g") : pattern(text(a), s.length, "g"), () => text(b))),
+	replacefirst: (s, a = "", b = "") => s.replace(pattern(text(a), s.length), () => text(b)),
+	matches: (s, a = "") => pattern(`^(?:${text(a)})$`, s.length).test(s),
+	isnumber: (s) => s.trim() !== "" && !Number.isNaN(Number(s)),
+	tolist: (s, by = ",") => s === "" ? [] : s.split(text(by)),
+	tomap: (s) => {
+		const v = parsed(s);
+		if (!(v instanceof DMap)) throw new DelugeError("This text is not a map");
+		return v;
+	},
+	tojsonlist: (s) => {
+		const v = parsed(s);
+		if (!Array.isArray(v)) throw new DelugeError("This text is not a list");
+		return v;
+	},
+	get: (s, k = null) => MAP.get(TEXT.tomap(s).m, k),
+	getjson: (s, k = null) => MAP.get(TEXT.tomap(s).m, k)
+};
+var DAY = 864e5;
+var TIME = {
+	addday: (t, n = null) => new DTime(t.ms + number(n) * DAY, t.dateOnly),
+	addhour: (t, n = null) => new DTime(t.ms + number(n) * 36e5),
+	addminutes: (t, n = null) => new DTime(t.ms + number(n) * 6e4),
+	addmonth: (t, n = null) => {
+		const d = new Date(t.ms);
+		return new DTime(d.setUTCMonth(d.getUTCMonth() + number(n)), t.dateOnly);
+	},
+	todate: (t) => new DTime(Math.floor(t.ms / DAY) * DAY, true),
+	getyear: (t) => new Date(t.ms).getUTCFullYear(),
+	getmonth: (t) => new Date(t.ms).getUTCMonth() + 1,
+	getday: (t) => new Date(t.ms).getUTCDate(),
+	tolong: (t) => t.ms,
+	tostring: (t, p) => timeText(t, p === void 0 ? void 0 : text(p))
+};
+var DATE = /^\d{4}-\d\d-\d\d/;
+var ANY = {
+	tostring: (v) => text(v),
+	tolong: long,
+	tonumber: (v) => number(v),
+	todecimal: (v) => number(v),
+	round: (v, n = 0) => Number(number(v).toFixed(number(n))),
+	abs: (v) => Math.abs(number(v)),
+	ceil: (v) => Math.ceil(number(v)),
+	floor: (v) => Math.floor(number(v)),
+	isempty: empty,
+	isnull: (v) => v === null,
+	tomap: (v) => {
+		if (v instanceof DMap) return v;
+		throw new DelugeError("This is not a map");
+	},
+	totime: (v) => {
+		const s = text(v);
+		const ms = Date.parse(DATE.test(s) ? s.replace(" ", "T") + (/(Z|[+-]\d\d:?\d\d)$/.test(s) || s.length < 11 ? "" : "Z") : "");
+		if (Number.isNaN(ms)) throw new DelugeError(`"${s.slice(0, 40)}" is not a time the lab can read`);
+		return new DTime(ms);
+	},
+	todate: (v) => {
+		const ms = Date.parse(DATE.test(text(v)) ? text(v) : "");
+		if (Number.isNaN(ms)) throw new DelugeError(`"${text(v).slice(0, 40)}" is not a date the lab can read`);
+		return new DTime(Math.floor(ms / DAY) * DAY, true);
+	}
+};
+var own = (t, k) => Object.hasOwn(t, k) ? t[k] : void 0;
+function method(of, name, args) {
+	const k = name.toLowerCase();
+	if (of === null) {
+		if (k === "isnull" || k === "isempty") return true;
+		throw new DelugeError(`Null value found: nothing to call ${name}() on`);
+	}
+	const f = of instanceof DMap ? own(MAP, k) && ((...a) => own(MAP, k)(of.m, ...a)) : Array.isArray(of) ? own(LIST, k) && ((...a) => own(LIST, k)(of, ...a)) : of instanceof DTime ? own(TIME, k) && ((...a) => own(TIME, k)(of, ...a)) : typeof of === "string" ? own(TEXT, k) && ((...a) => own(TEXT, k)(of, ...a)) : void 0;
+	if (f) return f(...args);
+	const any = own(ANY, k);
+	if (any) return any(of, ...args);
+	if ([
+		MAP,
+		LIST,
+		TEXT,
+		TIME
+	].some((t) => Object.hasOwn(t, k))) throw new DelugeError(`${name}() does not work on ${Array.isArray(of) ? "a list" : typeof of}`);
+	throw new Unknown(`${name}()`);
+}
+// src/zoho/lab/run.ts
+/** Zoho's own limit for one run of a function. */
+var MOST_LINES = 2e5;
+/** Characters and list items one run may make in all. The lab's own limit, so that no script can fill its memory. */
+var MOST_MADE = 2e7;
+var Return = class {
+	v;
+	constructor(v) {
+		this.v = v;
+	}
+};
+var BREAK = Symbol("break");
+var CONTINUE = Symbol("continue");
+/** "zoho.crm.v8.createRecord" as one name, when that is what the expression is. */
+function pathOf(e) {
+	if (e.t === "name") return e.name;
+	if (e.t !== "member") return null;
+	const of = pathOf(e.of);
+	return of && `${of}.${e.name}`;
+}
+var NOW = {
+	today: "zoho.currentdate",
+	now: "zoho.currenttime"
+};
+/** Older names, and names with the API version in them, for the same task. */
+var taskName = (path) => path.replace(/^(zoho\.\w+)\.v\d+(?:_\d+)?\./, "$1.").replace(/^zoho\.crm\.(create|update)$/, "zoho.crm.$1Record");
+function* runDeluge(program, run) {
+	let lines = 0;
+	let depth = 0;
+	let made = 0;
+	const line = () => {
+		if (++lines > 2e5) throw new Stopped(`It ran more than ${MOST_LINES} lines.`);
+		if (run.until && lines % 64 === 0 && Date.now() > run.until) throw new Unknown("how to finish this script in time");
+	};
+	const spend = (v) => {
+		if (typeof v === "string") made += v.length;
+		else if (Array.isArray(v)) made += v.length;
+		if (made > MOST_MADE) throw new Stopped("It made too much text for the lab.");
+		return v;
+	};
+	const system = (name) => {
+		const now = new DTime(run.now);
+		return {
+			"zoho.currenttime": now,
+			"zoho.currentdate": method(now, "toDate", []),
+			"zoho.loginuserid": "770000000000900",
+			"zoho.adminuserid": "770000000000901",
+			"zoho.loginuser": "user@example.com",
+			"zoho.adminuser": "admin@example.com",
+			"zoho.appname": "app",
+			"zoho.ipaddress": "192.0.2.1"
+		}[name];
+	};
+	function* call(fn, args) {
+		if (++depth > 30) throw new Stopped("Functions call each other too deeply.");
+		const vars = new Map(Object.entries(run.given));
+		fn.params.forEach((p, i) => vars.set(p, args[i] ?? run.given[p] ?? null));
+		try {
+			const out = yield* body(fn.body, vars);
+			return out instanceof Return ? out.v : null;
+		} finally {
+			depth--;
+		}
+	}
+	function* evaluate(e, vars) {
+		switch (e.t) {
+			case "lit": return e.v;
+			case "name": {
+				const v = vars.get(e.name) ?? (vars.has(e.name) ? null : Object.hasOwn(NOW, e.name) ? system(NOW[e.name]) : void 0);
+				if (v === void 0) throw new DelugeError(`Variable '${e.name}' is not defined`);
+				return v;
+			}
+			case "member": {
+				const path = pathOf(e);
+				if (path?.startsWith("zoho.")) {
+					const v = system(path);
+					if (v === void 0) throw new Unknown(path);
+					return v;
+				}
+				const of = yield* evaluate(e.of, vars);
+				if (of instanceof DMap) return of.m.get(e.name) ?? null;
+				throw new DelugeError(`There is no ${e.name} on this value`);
+			}
+			case "index": return method(yield* evaluate(e.of, vars), "get", [yield* evaluate(e.at, vars)]);
+			case "map": {
+				const m = new DMap();
+				for (const [k, v] of e.pairs) m.m.set(text(yield* evaluate(k, vars)), yield* evaluate(v, vars));
+				return m;
+			}
+			case "list": {
+				const l = [];
+				for (const i of e.items) l.push(yield* evaluate(i, vars));
+				return l;
+			}
+			case "not": return !truth(yield* evaluate(e.e, vars));
+			case "neg": return -number(yield* evaluate(e.e, vars));
+			case "bin": {
+				const a = yield* evaluate(e.a, vars);
+				if (e.op === "&&") return truth(a) && truth(yield* evaluate(e.b, vars));
+				if (e.op === "||") return truth(a) || truth(yield* evaluate(e.b, vars));
+				return spend(operate(e.op, a, yield* evaluate(e.b, vars)));
+			}
+			case "task": {
+				const given = /* @__PURE__ */ new Map();
+				for (const [k, v] of e.with) given.set(k, yield* evaluate(v, vars));
+				return yield {
+					line: e.line,
+					task: e.task,
+					args: [],
+					with: given
+				};
+			}
+			case "call": {
+				const path = pathOf(e.fn);
+				const root = path?.split(".")[0] ?? "";
+				const outside = path !== null && !vars.has(root);
+				const args = [];
+				const own = outside && (program.fns.get(path) ?? program.fns.get(path.replace(/^thisapp\./, "")));
+				const pure = outside && pureFunction(path);
+				if (own || pure || outside && root === "zoho" && !system(path.split(".").slice(0, 2).join("."))) {
+					for (const a of e.args) args.push(yield* evaluate(a, vars));
+					if (own) return yield* call(own, args);
+					if (pure) return spend(pure(...args));
+					return yield {
+						line: e.line,
+						task: taskName(path),
+						args,
+						with: /* @__PURE__ */ new Map()
+					};
+				}
+				if (e.fn.t !== "member") throw new Unknown(`${path ?? "this"}()`);
+				const of = yield* evaluate(e.fn.of, vars);
+				for (const a of e.args) args.push(yield* evaluate(a, vars));
+				return spend(method(of, e.fn.name, args));
+			}
+		}
+	}
+	function* body(stmts, vars) {
+		for (const s of stmts) {
+			const out = yield* step(s, vars);
+			if (out) return out;
+		}
+	}
+	function* step(s, vars) {
+		line();
+		try {
+			switch (s.t) {
+				case "do":
+				case "info":
+					yield* evaluate(s.e, vars);
+					return;
+				case "alert":
+					run.alerts.push(text(yield* evaluate(s.e, vars)));
+					return;
+				case "cancel":
+					run.alerts.push("cancel submit");
+					return new Return(null);
+				case "throw": {
+					const v = yield* evaluate(s.e, vars);
+					if (v instanceof DMap) throw new DelugeError(text(v.m.get("message") ?? ""), "User", v.m.get("data") ?? null);
+					throw new DelugeError(text(v), "User");
+				}
+				case "set": {
+					let v = yield* evaluate(s.e, vars);
+					if (s.op !== "=") v = operate(s.op[0], yield* evaluate(s.to, vars), v);
+					if (s.to.t === "name") vars.set(s.to.name, v);
+					else if (s.to.t === "member") {
+						const of = yield* evaluate(s.to.of, vars);
+						if (!(of instanceof DMap)) throw new DelugeError(`Cannot set ${s.to.name} here`);
+						of.m.set(s.to.name, v);
+					}
+					return;
+				}
+				case "return": return new Return(s.e ? yield* evaluate(s.e, vars) : null);
+				case "break": return BREAK;
+				case "continue": return CONTINUE;
+				case "if":
+					for (const arm of s.arms) if (!arm.when || truth(yield* evaluate(arm.when, vars))) return yield* body(arm.body, vars);
+					return;
+				case "while":
+					while (truth(yield* evaluate(s.when, vars))) {
+						line();
+						const out = yield* body(s.body, vars);
+						if (out === BREAK) break;
+						if (out instanceof Return) return out;
+					}
+					return;
+				case "each": {
+					const of = yield* evaluate(s.of, vars);
+					const items = Array.isArray(of) ? [...of] : of instanceof DMap ? [...of.m.keys()] : null;
+					if (!items) throw new DelugeError("for each needs a list");
+					for (const [i, item] of items.entries()) {
+						line();
+						vars.set(s.name, s.index ? i : item);
+						const out = yield* body(s.body, vars);
+						if (out === BREAK) break;
+						if (out instanceof Return) return out;
+					}
+					return;
+				}
+				case "insert": {
+					const record = new DMap();
+					for (const [k, e] of s.fields) record.m.set(k, yield* evaluate(e, vars));
+					yield {
+						line: s.line,
+						task: "insert",
+						args: [s.form, record],
+						with: /* @__PURE__ */ new Map()
+					};
+					return;
+				}
+				case "try": try {
+					return yield* body(s.body, vars);
+				} catch (e) {
+					if (!(e instanceof DelugeError)) throw e;
+					const at = e.line ?? s.line;
+					run.caught?.push(`line ${at}: ${e.message}`);
+					vars.set(s.name, new DMap(/* @__PURE__ */ new Map([
+						["message", e.message],
+						["line", at],
+						["lineNo", at],
+						["type", e.by],
+						["data", e.data]
+					])));
+					return yield* body(s.rescue, vars);
+				}
+			}
+		} catch (e) {
+			if (e instanceof Error && e.line === void 0) Object.assign(e, { line: s.line });
+			throw e;
+		}
+	}
+	return yield* call(program.main, []);
+}
+// src/zoho/lab/guess.ts
+/**
+* A scenario read off the script itself, so a function can be rehearsed with nothing prepared.
+*
+* Every field the script asks for gets a value: what the script compares it
+* with if it does, so that the branch that does the work is taken, and else
+* something that fits its name. It is a guess and is always reported as one.
+*/
+var SOME_ID = "770000000000001";
+var lit = (e) => e?.t === "lit" ? e.v : void 0;
+/** Words the lab's own answers use. A record must not carry them. */
+var ANSWERS = /* @__PURE__ */ new Set([
+	"code",
+	"status",
+	"details",
+	"error"
+]);
+var byName = (name) => {
+	if (/id$/i.test(name) && !/(pa|val|vo|b|gr|m)id$/i.test(name)) return SOME_ID;
+	if (/e-?mail/i.test(name)) return "person@example.com";
+	if (/time$/i.test(name)) return "2027-01-20T09:00:00+00:00";
+	if (/date|_on$/i.test(name)) return "2027-01-20";
+	if (/amount|total|price|rate|percent|discount|quantity|qty|count|days|months|number$/i.test(name)) return 1e3;
+	if (/phone|mobile/i.test(name)) return "5550100";
+	if (/url|link/i.test(name)) return "https://example.com/api";
+	return `Sample ${name.replace(/_/g, " ")}`;
+};
+function guess(script) {
+	const program = parseDeluge(script);
+	const all = [...walk([program.main.body, [...program.fns.values()].map((f) => f.body)])];
+	const known = /* @__PURE__ */ new Set([
+		"zoho",
+		"thisapp",
+		"today",
+		"now"
+	]);
+	for (const f of program.fns.values()) if (f !== program.main) for (const p of f.params) known.add(p);
+	for (const n of all) {
+		if (n.t === "set" && n.to.t === "name") known.add(n.to.name);
+		if (n.t === "each" || n.t === "try") known.add(n.name);
+		if (n.t === "call" && n.fn.t === "name") known.add(n.fn.name);
+	}
+	const bag = {};
+	/** Stands for "a record like any other here" until the bag is full. */
+	const RECORD = {};
+	const LIST = {};
+	/** Names something is asked of with .get("…"), so what they hold must be a record. */
+	const maps = /* @__PURE__ */ new Set();
+	/** Which method is called on a name first. */
+	const methods = /* @__PURE__ */ new Map();
+	for (const n of all) if (n.t === "call" && n.fn.t === "member" && n.fn.of.t === "name") {
+		const m = n.fn.name.toLowerCase();
+		if (!methods.has(n.fn.of.name)) methods.set(n.fn.of.name, m);
+		if (m === "get" && typeof lit(n.args[0]) === "string") maps.add(n.fn.of.name);
+	}
+	const wants = {};
+	/** action = x.get("action"): asking about the name is asking about the field. */
+	const alias = /* @__PURE__ */ new Map();
+	for (const n of all) if (n.t === "set" && n.to.t === "name" && n.op === "=" && !alias.has(n.to.name)) alias.set(n.to.name, n.e);
+	/** The field an expression reads: x.get("Stage"), or input.Stage, even inside ifnull(…, ""). */
+	const field = (e, deep = 0) => {
+		if (e?.t === "name") return deep < 4 ? field(alias.get(e.name), deep + 1) : void 0;
+		if (e?.t === "member" && e.of.t === "name" && !known.has(e.of.name)) return e.name;
+		if (e?.t !== "call") return void 0;
+		const name = e.fn.t === "member" ? e.fn.name.toLowerCase() : pathOf(e.fn);
+		if (name === "ifnull") return field(e.args[0], deep);
+		if (e.fn.t !== "member") return void 0;
+		if (name === "get" || name === "getjson") return typeof lit(e.args[0]) === "string" ? String(lit(e.args[0])) : void 0;
+		return /^(to|trim)/.test(name ?? "") ? field(e.fn.of, deep) : void 0;
+	};
+	const want = (k, v) => {
+		if (k !== void 0 && !(k in wants)) wants[k] = v;
+	};
+	for (const n of all) {
+		const k = n.t === "name" ? void 0 : field(n);
+		if (k !== void 0 && !ANSWERS.has(k)) bag[k] ??= byName(k);
+		if (n.t === "bin") for (const [a, b] of [[n.a, n.b], [n.b, n.a]]) {
+			const v = lit(b);
+			if (v === void 0 || v === null || v === "") continue;
+			if (n.op === "==") want(field(a), v);
+			else if (typeof v === "number" && /[<>]/.test(n.op)) want(field(a), n.op.startsWith(">") === (a === n.a) ? v + 1 : v - 1);
+		}
+		if (n.t === "if") {
+			for (const arm of n.arms) if (arm.when) want(field(arm.when), true);
+		}
+		if (n.t === "each") want(field(n.of), n.of.t === "call" && n.of.fn.t === "member" && /^tojsonlist$/i.test(n.of.fn.name) ? LIST : maps.has(n.name) ? [RECORD] : ["A", "B"]);
+		if (n.t === "set" && n.to.t === "name" && maps.has(n.to.name)) want(field(n.e), RECORD);
+		if (n.t === "call" && n.fn.t === "member") {
+			const outer = field(n.fn.of);
+			if (/^tolist$/i.test(n.fn.name)) want(outer, `A${typeof lit(n.args[0]) === "string" ? lit(n.args[0]) : ","}B`);
+			if (/^tojsonlist$/i.test(n.fn.name)) want(outer, LIST);
+			const inner = lit(n.args[0]);
+			if (/^get$/i.test(n.fn.name) && n.fn.of.t === "call" && outer !== void 0 && typeof inner === "string") want(outer, { [inner]: byName(inner) });
+		}
+	}
+	for (const [k, v] of Object.entries(wants)) if (!ANSWERS.has(k)) bag[k] = v;
+	const flat = Object.fromEntries(Object.entries(bag).filter(([, v]) => v !== RECORD && v !== LIST && !Array.isArray(v)));
+	const holding = (inner) => Object.fromEntries(Object.entries(bag).map(([k, v]) => [k, v === RECORD ? inner : v === LIST || Array.isArray(v) && v[0] === RECORD ? [inner] : v]));
+	Object.assign(bag, holding(holding(flat)));
+	const given = {};
+	for (const p of program.main.params) given[p] = byName(p);
+	for (const n of all) if (n.t === "member" && n.of.t === "name" && !known.has(n.of.name) && !(n.of.name in given)) {
+		const m = methods.get(n.of.name);
+		if (m === "tomap") given[n.of.name] = JSON.stringify(bag);
+		else if (m === void 0 || m.startsWith("get")) given[n.of.name] = bag;
+	}
+	for (const n of all) if (n.t === "name" && !known.has(n.name) && !program.fns.has(n.name)) given[n.name] ??= byName(n.name);
+	const records = {};
+	const variables = {};
+	/** Calls whose first result is used without looking whether there is one. */
+	const taken = /* @__PURE__ */ new Set();
+	for (const n of all) if (n.t === "call" && n.fn.t === "member" && n.fn.name === "get" && lit(n.args[0]) === 0) for (const m of walk(n.fn.of)) taken.add(m);
+	for (const n of all) {
+		if (n.t !== "call") continue;
+		const task = /^zoho\.(\w+)\.(?:v\d+\w*\.)?(\w+)$/.exec(pathOf(n.fn) ?? "");
+		if (!task) continue;
+		if (task[2] === "getOrgVariable") variables[String(lit(n.args[0]))] = String(byName(String(lit(n.args[0]))));
+		const by = [...walk(n.args[2])].map((x) => /^(\w+)=$/.exec(String(lit(x) ?? ""))?.[1]).find(Boolean);
+		if (task[2] === "getRecords" && by && taken.has(n) && typeof lit(n.args[0]) === "string") records[`${task[1]}.${String(lit(n.args[0]))}`] = [{
+			...bag,
+			id: SOME_ID,
+			[by]: byName(by)
+		}];
+		if (!/^(getRecord|update)/.test(task[2])) continue;
+		const module = lit(n.args[task[1] === "creator" ? 2 : task[1] === "desk" ? 1 : 0]);
+		if (typeof module === "string" && !/^getRecords$/.test(task[2])) records[`${task[1]}.${module}`] = [{
+			...bag,
+			id: SOME_ID
+		}];
+	}
+	return {
+		about: "Guessed from the script",
+		given,
+		records,
+		variables,
+		web: [{
+			url: "",
+			reply: bag
+		}]
+	};
+}
+// src/zoho/lab/world.ts
+var MONEY = /* @__PURE__ */ new Set([
+	"books",
+	"invoice",
+	"billing",
+	"inventory",
+	"subscriptions",
+	"expense",
+	"payroll",
+	"checkout"
+]);
+var crm = {
+	createRecord: {
+		verb: "create",
+		module: 0,
+		data: 1
+	},
+	getRecordById: {
+		verb: "read",
+		module: 0,
+		id: 1
+	},
+	getRecords: {
+		verb: "list",
+		module: 0
+	},
+	searchRecords: {
+		verb: "search",
+		module: 0,
+		data: 1
+	},
+	updateRecord: {
+		verb: "update",
+		module: 0,
+		id: 1,
+		data: 2
+	},
+	deleteRecord: {
+		verb: "delete",
+		module: 0,
+		id: 1
+	},
+	upsert: {
+		verb: "upsert",
+		module: 0,
+		data: 1
+	},
+	bulkCreate: {
+		verb: "createMany",
+		module: 0,
+		data: 1
+	},
+	bulkUpdate: {
+		verb: "updateMany",
+		module: 0,
+		data: 1
+	},
+	getRelatedRecords: {
+		verb: "related",
+		module: 0,
+		id: 2
+	},
+	getOrgVariable: { verb: "variable" }
+};
+var finance = {
+	createRecord: {
+		verb: "create",
+		module: 0,
+		data: 2
+	},
+	getRecords: {
+		verb: "list",
+		module: 0,
+		data: 2
+	},
+	getRecordsByID: {
+		verb: "read",
+		module: 0,
+		id: 2
+	},
+	getRecordById: {
+		verb: "read",
+		module: 0,
+		id: 2
+	},
+	updateRecord: {
+		verb: "update",
+		module: 0,
+		id: 2,
+		data: 3
+	}
+};
+var creator = {
+	createRecord: {
+		verb: "create",
+		module: 2,
+		data: 3
+	},
+	getRecordById: {
+		verb: "read",
+		module: 2,
+		id: 3
+	},
+	getRecords: {
+		verb: "list",
+		module: 2
+	},
+	updateRecord: {
+		verb: "update",
+		module: 2,
+		id: 3,
+		data: 4
+	}
+};
+var says = { verb: "tell" };
+var SERVICES = {
+	crm,
+	books: finance,
+	invoice: finance,
+	billing: finance,
+	inventory: finance,
+	subscriptions: finance,
+	creator,
+	desk: {
+		create: {
+			verb: "create",
+			module: 1,
+			data: 2
+		},
+		getRecordById: {
+			verb: "read",
+			module: 1,
+			id: 2
+		},
+		getRecords: {
+			verb: "list",
+			module: 1
+		},
+		update: {
+			verb: "update",
+			module: 1,
+			id: 2,
+			data: 3
+		}
+	},
+	projects: { create: {
+		verb: "create",
+		module: 2,
+		data: 3
+	} },
+	people: { create: {
+		verb: "create",
+		module: 0,
+		data: 1
+	} },
+	cliq: {
+		postToChannel: says,
+		postToUser: says,
+		postToBot: says,
+		postToChat: says,
+		postToThread: says
+	}
+};
+/** Made ids sit in a range of their own, so two runs can be compared without them. */
+var IDS = 770001e9;
+var NEW_ID = /77000[1-9]\d{9}/g;
+var lookup = (c) => {
+	const [, service = "", task = ""] = c.task.split(".");
+	const s = Object.hasOwn(SERVICES, service) ? SERVICES[service] : {};
+	if (!Object.hasOwn(s, task)) throw new Unknown(c.task);
+	return {
+		service,
+		shape: s[task]
+	};
+};
+var singular = (m) => m.toLowerCase().replace(/ies$/, "y").replace(/s$/, "");
+var asMap = (v) => {
+	if (v instanceof DMap) return v;
+	if (typeof v === "string") {
+		const m = toValue(JSON.parse(v || "{}"));
+		if (m instanceof DMap) return m;
+	}
+	throw new DelugeError("This call needs a map of fields");
+};
+var article = (s) => `${/^[aeiou]/i.test(s) ? "an" : "a"} ${s}`;
+var APP = {
+	crm: "CRM",
+	desk: "Desk",
+	cliq: "Cliq"
+};
+var app = (s) => APP[s] ?? s[0].toUpperCase() + s.slice(1);
+/** What a call does, for a person. */
+function describe(c) {
+	if (c.task === "insert") return `add ${article(text(c.args[0]))} record in Creator`;
+	if (c.task === "sendmail") return `send an e-mail to ${text(c.with.get("to") ?? "").slice(0, 80)}`;
+	if (c.task === "sendsms") return "send a text message";
+	if (c.task.startsWith("invoke")) {
+		const where = text(c.with.get("url") ?? c.with.get("path") ?? "").split("?")[0];
+		return `${text(c.with.get("type") ?? "GET").toUpperCase()} ${where.slice(0, 80)}`;
+	}
+	const { service, shape } = lookup(c);
+	const module = shape.module === void 0 ? "" : text(c.args[shape.module] ?? "").slice(0, 40);
+	const one = `${article(`${app(service)} ${singular(module)}`)}`;
+	return {
+		create: `create ${one}`,
+		upsert: `create or update ${one}`,
+		createMany: `create ${app(service)} ${module}`,
+		update: `update ${one}`,
+		updateMany: `update ${app(service)} ${module}`,
+		delete: `delete ${one}`,
+		read: `read ${one}`,
+		list: `list ${app(service)} ${module}`,
+		search: `search ${app(service)} ${module}`,
+		related: `read related ${module}`,
+		variable: `read the variable ${text(c.args[0] ?? "")}`,
+		tell: `post to ${text(c.args[0] ?? "").slice(0, 80)} in Cliq`
+	}[shape.verb];
+}
+var headerOf = (c, name) => {
+	const h = c.with.get("headers");
+	if (h instanceof DMap) {
+		for (const [k, v] of h.m) if (k.toLowerCase() === name) return text(v);
+	}
+	return null;
+};
+var World = class {
+	s;
+	rows = /* @__PURE__ */ new Map();
+	sent = [];
+	/** Which run is calling. A search that lags does not show what an earlier run made. */
+	run = 1;
+	lagging = false;
+	answered = /* @__PURE__ */ new Map();
+	counts = /* @__PURE__ */ new Map();
+	constructor(s) {
+		this.s = s;
+		for (const [store, list] of Object.entries(s.records ?? {})) for (const r of list) {
+			const fields = toValue(r).m;
+			this.store(store).set(text(fields.get("id") ?? ""), {
+				fields,
+				made: null,
+				wrote: /* @__PURE__ */ new Map(),
+				run: 0
+			});
+		}
+	}
+	store(name) {
+		let s = this.rows.get(name);
+		if (!s) this.rows.set(name, s = /* @__PURE__ */ new Map());
+		return s;
+	}
+	/** Whether this call changes something, and what kind of thing. Null if it only reads. */
+	changes(c) {
+		if (c.task === "insert") return "record";
+		if (c.task === "sendmail" || c.task === "sendsms") return "message";
+		if (c.task.startsWith("invoke")) {
+			const rule = this.rule(c);
+			return /^(get|head|options)$/i.test(this.verb(c)) || rule?.repeats === "safe" ? null : rule?.repeats === "harmful" ? "record" : "web";
+		}
+		const { service, shape } = lookup(c);
+		if (shape.verb === "tell") return "message";
+		if ([
+			"read",
+			"list",
+			"search",
+			"related",
+			"variable"
+		].includes(shape.verb)) return null;
+		return MONEY.has(service) ? "money" : "record";
+	}
+	/** What Zoho answers when it says no. */
+	refusal(c) {
+		const [, service = ""] = c.task.split(".");
+		if (MONEY.has(service)) return toValue({
+			code: 1002,
+			message: "Refused by the rehearsal"
+		});
+		return toValue({
+			code: "INTERNAL_ERROR",
+			details: {},
+			message: "Refused by the rehearsal",
+			status: "error"
+		});
+	}
+	verb = (c) => text(c.with.get("type") ?? "GET");
+	rule(c) {
+		const url = text(c.with.get("url") ?? c.with.get("path") ?? "");
+		const verb = this.verb(c).toUpperCase();
+		return this.s.web?.find((w) => url.includes(w.url) && (!w.method || w.method.toUpperCase() === verb));
+	}
+	perform(c) {
+		const kind = this.changes(c);
+		const made = {
+			line: c.line,
+			what: describe(c),
+			kind: kind ?? "record"
+		};
+		if (c.task === "insert") return this.create(`creator.${text(c.args[0])}`, asMap(c.args[1]), made).id;
+		if (c.task === "sendmail" || c.task === "sendsms") {
+			this.sent.push({
+				made,
+				body: json(new DMap(c.with))
+			});
+			return null;
+		}
+		if (c.task.startsWith("invoke")) return this.web(c, kind && made);
+		const { service, shape } = lookup(c);
+		const arg = (i) => i === void 0 ? null : c.args[i] ?? null;
+		const module = text(arg(shape.module) ?? "");
+		const name = `${service}.${module}`;
+		const money = MONEY.has(service);
+		const found = (r, id) => {
+			if (!r) return toValue({
+				code: money ? 1002 : "INVALID_DATA",
+				message: "the id given seems to be invalid",
+				status: "error"
+			});
+			const all = copy(new DMap(r.fields));
+			all.m.set("id", text(id));
+			if (!money) return all;
+			all.m.set(`${singular(module)}_id`, text(id));
+			return new DMap(/* @__PURE__ */ new Map([
+				["code", 0],
+				["message", "success"],
+				[singular(module), all]
+			]));
+		};
+		const answer = (a) => {
+			if (a.taken) return toValue({
+				code: "DUPLICATE_DATA",
+				details: { api_name: a.taken },
+				message: "duplicate data",
+				status: "error"
+			});
+			if (money) return found(this.store(name).get(a.id), a.id);
+			if (service === "creator") return toValue({
+				code: 3e3,
+				data: { ID: a.id },
+				message: "success"
+			});
+			return toValue({
+				id: a.id,
+				Created_Time: "2027-01-15T09:00:00+00:00"
+			});
+		};
+		const list = (rows) => {
+			const all = rows.map(([id, r]) => {
+				const one = found(r, id);
+				return money ? one.m.get(singular(module)) : one;
+			});
+			return money ? new DMap(/* @__PURE__ */ new Map([
+				["code", 0],
+				["message", "success"],
+				[module.toLowerCase(), all]
+			])) : all;
+		};
+		const rows = [...this.store(name)];
+		switch (shape.verb) {
+			case "variable": {
+				const key = text(c.args[0] ?? "");
+				return Object.hasOwn(this.s.variables ?? {}, key) ? this.s.variables[key] : null;
+			}
+			case "tell":
+				this.sent.push({
+					made,
+					body: json(c.args)
+				});
+				return toValue({ status: "success" });
+			case "read": {
+				const id = text(arg(shape.id));
+				return found(this.store(name).get(id), id);
+			}
+			case "create": return answer(this.create(name, asMap(arg(shape.data)), made));
+			case "createMany": {
+				const l = arg(shape.data);
+				if (!Array.isArray(l)) throw new DelugeError("This call needs a list of records");
+				return l.map((r) => answer(this.create(name, asMap(r), made)));
+			}
+			case "update": return this.update(name, text(arg(shape.id)), asMap(arg(shape.data)), made) ? toValue(money ? {
+				code: 0,
+				message: "success"
+			} : { id: text(arg(shape.id)) }) : found(void 0, null);
+			case "updateMany": {
+				const l = arg(shape.data);
+				if (!Array.isArray(l)) throw new DelugeError("This call needs a list of records");
+				return l.map((r) => {
+					const id = text(asMap(r).m.get("id") ?? "");
+					return this.update(name, id, asMap(r), made) ? toValue({ id }) : found(void 0, null);
+				});
+			}
+			case "upsert": {
+				const data = asMap(arg(shape.data));
+				const id = text(data.m.get("id") ?? "");
+				if (this.update(name, id, data, made)) return toValue({ id });
+				const a = this.create(name, data, made);
+				if (a.taken) this.update(name, a.id, data, made);
+				return toValue({ id: a.id });
+			}
+			case "delete":
+				this.store(name).delete(text(arg(shape.id)));
+				return toValue({ status: "success" });
+			case "related": {
+				const parent = text(arg(shape.id));
+				return list(rows.filter(([, r]) => [
+					"What_Id",
+					"Parent_Id",
+					"Who_Id",
+					"Deal_Name"
+				].some((k) => text(r.fields.get(k) ?? "") === parent)));
+			}
+			case "list": {
+				const by = arg(shape.data);
+				if (by === null || by === "") return list(rows);
+				const want = by instanceof DMap ? [...by.m].map(([k, v]) => [k, text(v)]) : text(by).split("&").map((x) => [x.split("=")[0], decodeURIComponent(x.split("=").slice(1).join("="))]);
+				const paging = /* @__PURE__ */ new Set([
+					"page",
+					"per_page",
+					"sort_column",
+					"sort_order"
+				]);
+				return list(rows.filter(([, r]) => want.every(([k, v]) => paging.has(k) || text(r.fields.get(k) ?? "").toLowerCase() === v.toLowerCase())));
+			}
+			case "search": return list(rows.filter(([, r]) => !(this.lagging && r.run > 0 && r.run < this.run)).filter(([id, r]) => fits(text(arg(shape.data)), id, r.fields)));
+		}
+	}
+	create(store, data, made) {
+		const s = this.store(store);
+		for (const f of this.s.unique?.[store] ?? []) {
+			const v = data.m.get(f) ?? null;
+			if (v !== null && v !== "") {
+				for (const [id, r] of s) if (text(r.fields.get(f) ?? null) === text(v)) return {
+					id,
+					taken: f
+				};
+			}
+		}
+		const n = (this.counts.get(store) ?? 0) + 1;
+		this.counts.set(store, n);
+		const id = String(IDS + storeNumber(store) % 9e5 * 1e3 + n);
+		s.set(id, {
+			fields: copy(data).m,
+			made,
+			wrote: /* @__PURE__ */ new Map(),
+			run: this.run
+		});
+		return { id };
+	}
+	update(store, id, data, made) {
+		const r = this.store(store).get(id);
+		if (!r) return false;
+		for (const [k, v] of copy(data).m) {
+			if (k === "id") continue;
+			r.fields.set(k, v);
+			r.wrote.set(k, made);
+		}
+		return true;
+	}
+	web(c, made) {
+		const reply = toValue(this.rule(c)?.reply ?? {});
+		if (!made) return reply;
+		const key = headerOf(c, "idempotency-key");
+		if (key && this.answered.has(key)) return copy(this.answered.get(key));
+		this.sent.push({
+			made,
+			body: `${json(c.with.get("parameters") ?? null)}${json(c.with.get("body") ?? null)}`
+		});
+		if (key) this.answered.set(key, reply);
+		return copy(reply);
+	}
+};
+/** The same store always gets the same range of ids, whatever ran before. */
+var storeNumber = (s) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 900007, 7);
+/** Texts from two runs, without the ids each made up. */
+var withoutIds = (s) => s.replace(NEW_ID, "NEW");
+/** "((Email:equals:a@b.c)and(Stage:equals:Won))". */
+function fits(criteria, id, fields) {
+	let p = 0;
+	const one = () => {
+		if (criteria[p] === "(") p++;
+		let ok;
+		if (criteria[p] === "(") {
+			ok = one();
+			for (let m; m = /^\s*(and|or)\s*/i.exec(criteria.slice(p));) {
+				p += m[0].length;
+				const next = one();
+				ok = m[1].toLowerCase() === "and" ? ok && next : ok || next;
+			}
+		} else {
+			const end = criteria.indexOf(")", p);
+			const [field = "", op = "", ...rest] = criteria.slice(p, end < 0 ? void 0 : end).split(":");
+			p = end < 0 ? criteria.length : end;
+			const want = rest.join(":").toLowerCase();
+			const v = field === "id" ? id : fields.get(field) ?? null;
+			const has = v === null ? "" : text(v).toLowerCase();
+			const tests = {
+				equals: () => has === want,
+				not_equal: () => has !== want,
+				starts_with: () => has.startsWith(want),
+				contains: () => has.includes(want),
+				greater_than: () => number(v) > Number(want),
+				less_than: () => number(v) < Number(want)
+			};
+			if (!Object.hasOwn(tests, op)) throw new Unknown(`the search "${criteria.slice(0, 60)}"`);
+			ok = tests[op]();
+		}
+		if (criteria[p] === ")") p++;
+		return ok;
+	};
+	const ok = one();
+	if (p < criteria.trim().length) throw new Unknown(`the search "${criteria.slice(0, 60)}"`);
+	return ok;
+}
+// src/zoho/lab/rehearse.ts
+/**
+* Breaks a Zoho automation in every place it can break, and says what is left behind.
+*
+* Every call to the outside is a place where things go wrong. For each one the
+* lab refuses it, loses it, loses only the answer, and stops the script right
+* after. Then the same event runs again, as it does when somebody presses the
+* button twice or edits the record. It also lets two runs overlap at every pair
+* of calls. What is left must be what one undisturbed run leaves.
+*
+* Nothing here is random and no model is asked, so the same script and scenario
+* give the same findings.
+*/
+/** The lab met something it cannot run. It says so instead of guessing. */
+var CannotRehearse = class extends Error {
+	line;
+	constructor(line, message) {
+		super(message);
+		this.line = line;
+	}
+};
+var START = Date.UTC(2027, 0, 15, 9, 0, 0);
+/** The next day, so that dates show up as moving too. */
+var LATER = START + 864e5 + 42e4;
+/** A run that calls out more often than this makes too many failures to try. */
+var MOST_CALLS = 150;
+function play(program, s, plan, until, now = START) {
+	const world = new World(s);
+	const story = [];
+	const both = !!plan.overlap;
+	let calls = 0;
+	const outside = [];
+	class One {
+		run;
+		alerts = [];
+		caught = [];
+		it;
+		ended = null;
+		n = 0;
+		waiting = null;
+		constructor(run) {
+			this.run = run;
+			const given = Object.fromEntries(Object.entries(s.given ?? {}).map(([k, v]) => [k, toValue(v)]));
+			this.it = runDeluge(program, {
+				given,
+				now: run === 2 && !both ? now + 42e4 : now,
+				alerts: this.alerts,
+				caught: this.caught,
+				until
+			});
+			this.advance(() => this.it.next());
+		}
+		advance(f) {
+			try {
+				let r = f();
+				while (!r.done && r.value.task === "zoho.crm.getOrgVariable") r = this.it.next(world.perform(r.value));
+				this.waiting = r.done ? null : r.value;
+				if (r.done) this.ended = {
+					how: "done",
+					why: "",
+					told: `${text(r.value)}|${this.alerts.join("|")}`
+				};
+			} catch (e) {
+				this.waiting = null;
+				const line = e.line ?? 1;
+				if (e instanceof Unknown) throw new CannotRehearse(line, `The lab does not know ${e.message}.`);
+				if (e instanceof RangeError || e instanceof TypeError || e instanceof URIError) throw new CannotRehearse(line, `The lab cannot run this line (${e.message}).`);
+				if (!(e instanceof DelugeError || e instanceof Stopped)) throw e;
+				this.ended = {
+					how: e instanceof Stopped ? "stopped" : "failed",
+					why: `line ${line}: ${e.message}`,
+					told: ""
+				};
+			}
+		}
+		/** One call to the outside. */
+		step() {
+			const c = this.waiting;
+			if (!c || this.ended) return;
+			const n = this.n++;
+			if (n >= MOST_CALLS) throw new CannotRehearse(c.line, `This calls out more than ${MOST_CALLS} times. Use a scenario with fewer records.`);
+			if (this.run === 1) calls++;
+			world.run = this.run;
+			let what;
+			try {
+				what = describe(c);
+			} catch (e) {
+				if (e instanceof Unknown) throw new CannotRehearse(c.line, `The lab does not know ${e.message}.`);
+				throw e;
+			}
+			if (this.run === 1) outside.push({
+				line: c.line,
+				what
+			});
+			const who = both ? `Run ${this.run === 1 ? "A" : "B"}, line` : "Line";
+			const note = (end) => {
+				if (story.length < 60 && (world.changes(c) || end !== "done")) story.push(`${who} ${c.line}: ${what}: ${end}.`);
+			};
+			const how = this.run === 1 && plan.fault?.at === n ? plan.fault.how : null;
+			if (how === "refused") {
+				note("Zoho refuses");
+				return this.advance(() => this.it.next(world.refusal(c)));
+			}
+			if (how === "lost") {
+				note("the request never arrives");
+				return this.advance(() => this.it.throw(new DelugeError("Socket timeout")));
+			}
+			let v;
+			try {
+				v = world.perform(c);
+			} catch (e) {
+				if (e instanceof Unknown) throw new CannotRehearse(c.line, `The lab does not know ${e.message}.`);
+				const known = e instanceof DelugeError ? e : new DelugeError("The call could not be made");
+				note("it fails");
+				return this.advance(() => this.it.throw(known));
+			}
+			if (how === "unheard") {
+				note("done, but the answer is lost");
+				return this.advance(() => this.it.throw(new DelugeError("Socket timeout")));
+			}
+			if (how === "stopped") {
+				note("done, and then the script is stopped");
+				this.ended = {
+					how: "stopped",
+					why: "it ran out of time",
+					told: ""
+				};
+				return;
+			}
+			note(v instanceof DMap && v.m.get("code") === "DUPLICATE_DATA" ? "already there, so nothing is added" : "done");
+			this.advance(() => this.it.next(v));
+		}
+		finish(most = 1e400) {
+			for (let i = 0; i < most && !this.ended; i++) this.step();
+		}
+	}
+	const first = new One(1);
+	const runs = [first];
+	if (plan.overlap) {
+		const second = new One(2);
+		runs.push(second);
+		first.finish(plan.overlap.a);
+		second.finish(plan.overlap.b);
+		first.finish();
+		second.finish();
+	} else {
+		first.finish();
+		if (plan.again) {
+			story.push(first.ended.how === "failed" ? "The script fails. The same event runs again." : "The same event runs again.");
+			world.lagging = !!plan.lagging;
+			if (plan.lagging) story.push("CRM search does not show the new records yet.");
+			const second = new One(2);
+			runs.push(second);
+			second.finish();
+		}
+	}
+	return {
+		world,
+		ends: runs.map((r) => r.ended),
+		calls,
+		story,
+		caught: first.caught,
+		outside
+	};
+}
+var amountOf = (f) => {
+	for (const k of [
+		"total",
+		"amount",
+		"Amount",
+		"Grand_Total",
+		"rate"
+	]) {
+		const n = Number(f.get(k) ?? NaN);
+		if (n > 0) return n;
+	}
+	const items = f.get("line_items");
+	if (!Array.isArray(items)) return void 0;
+	const sum = items.reduce((n, i) => n + (i instanceof DMap ? Number(i.m.get("rate") ?? 0) * Number(i.m.get("quantity") ?? 1) : 0), 0);
+	return sum > 0 ? sum : void 0;
+};
+/** What a run left behind: one line for each record made, field changed and message sent. */
+function factsOf(w, moving) {
+	const out = [];
+	for (const [store, rows] of w.rows) for (const [id, r] of rows) {
+		if (r.made) {
+			const amount = amountOf(r.fields);
+			out.push({
+				key: `${store}|${r.made.line}`,
+				body: [...r.fields].filter(([k]) => !moving.has(`${store}|${r.made.line}|${k}`)).map(([k, v]) => `${k}=${withoutIds(text(v))}`).sort().join("\n"),
+				made: r.made,
+				...amount === void 0 ? {} : { amount }
+			});
+		}
+		for (const [k, made] of r.wrote) {
+			const at = `${store}|${withoutIds(id)}|${k}`;
+			const moves = moving.has(at);
+			out.push({
+				key: at,
+				body: moves ? "" : withoutIds(text(r.fields.get(k) ?? null)),
+				made
+			});
+		}
+	}
+	for (const m of w.sent) {
+		const at = `sent|${m.made.line}|${m.made.what}`;
+		out.push({
+			key: at,
+			body: moving.has(at) ? "" : withoutIds(m.body),
+			made: m.made
+		});
+	}
+	return out;
+}
+/** What differs between two undisturbed runs at different times: dates, mostly. It proves nothing about a failure. */
+function movingParts(a, b) {
+	const moving = /* @__PURE__ */ new Set();
+	for (const [store, rows] of a.rows) for (const [id, r] of rows) for (const [k, v] of r.fields) if (text(b.rows.get(store)?.get(id)?.fields.get(k) ?? null) !== text(v)) moving.add(r.made ? `${store}|${r.made.line}|${k}` : `${store}|${withoutIds(id)}|${k}`);
+	a.sent.forEach((m, i) => {
+		if (b.sent[i]?.body !== m.body) moving.add(`sent|${m.made.line}|${m.made.what}`);
+	});
+	return moving;
+}
+function compare(want, got) {
+	const left = [...got];
+	const missing = want.filter((w) => {
+		const i = left.findIndex((g) => g.key === w.key && g.body === w.body);
+		if (i >= 0) left.splice(i, 1);
+		return i < 0;
+	});
+	const out = [];
+	for (const m of missing) {
+		const i = left.findIndex((g) => g.key === m.key);
+		if (i >= 0) out.push({
+			problem: "different",
+			fact: left.splice(i, 1)[0]
+		});
+		else out.push({
+			problem: "never",
+			fact: m
+		});
+	}
+	for (const g of left) out.push({
+		problem: want.some((w) => w.key === g.key) ? "twice" : "different",
+		fact: g
+	});
+	return out;
+}
+var ORDER = {
+	money: 0,
+	record: 1,
+	web: 2,
+	message: 3
+};
+/** What one undisturbed run leaves, for telling whether a changed script still does the same job. */
+function result(script, s, without, until = Date.now() + 5e3) {
+	const program = parseDeluge(script);
+	const clean = play(program, s, {}, until);
+	const moving = movingParts(clean.world, play(program, s, {}, until, LATER).world);
+	const leaves = factsOf(clean.world, /* @__PURE__ */ new Set()).map((f) => `${f.key.replace(/\|\d+(?=\||$)/, "")}\n${f.body.split("\n").filter((x) => !without.some((w) => x.startsWith(`${w}=`))).join("\n")}`).sort();
+	/** For each line that makes a record: the fields that are the same whenever it runs. */
+	const steady = /* @__PURE__ */ new Map();
+	for (const [store, rows] of clean.world.rows) for (const r of rows.values()) if (r.made) steady.set(r.made.line, new Map([...r.fields].filter(([k, v]) => v !== null && typeof v !== "object" && !moving.has(`${store}|${r.made.line}|${k}`)).map(([k, v]) => [k, text(v)])));
+	return {
+		ok: clean.ends[0].how === "done",
+		leaves,
+		told: clean.ends[0].told,
+		steady
+	};
+}
+function rehearse(script, s, limits = {}) {
+	const program = typeof script === "string" ? parseDeluge(script) : script;
+	const until = Date.now() + (limits.time ?? 2e4);
+	const clean = play(program, s, {}, until);
+	if (clean.ends[0].how !== "done") throw new CannotRehearse(Number(/line (\d+)/.exec(clean.ends[0].why)?.[1] ?? 1), `The script already fails when nothing goes wrong (${clean.ends[0].why}). Does the scenario hold the records and values it needs?`);
+	const moving = movingParts(clean.world, play(program, s, {}, until, LATER).world);
+	const want = factsOf(clean.world, moving);
+	const exact = factsOf(clean.world, /* @__PURE__ */ new Set());
+	const plans = [{ again: true }];
+	for (let at = 0; at < clean.calls; at++) for (const how of [
+		"refused",
+		"lost",
+		"unheard",
+		"stopped"
+	]) {
+		plans.push({
+			fault: {
+				at,
+				how
+			},
+			again: true
+		});
+		if (how === "refused" || how === "lost") plans.push({ fault: {
+			at,
+			how
+		} });
+	}
+	if (/searchRecords/.test(program.source)) plans.push({
+		again: true,
+		lagging: true
+	});
+	for (let a = 0; a <= clean.calls; a++) for (let b = 1; b <= clean.calls; b++) plans.push({ overlap: {
+		a,
+		b
+	} });
+	const findings = /* @__PURE__ */ new Map();
+	const found = (problem, f, story) => {
+		const key = `${problem}|${f.made.line}|${f.made.what}`;
+		const known = findings.get(key);
+		if (known) known.cases++;
+		else findings.set(key, {
+			problem,
+			...f.made,
+			cases: 1,
+			story,
+			...problem === "twice" && f.amount !== void 0 ? { amount: f.amount } : {}
+		});
+	};
+	const most = limits.most ?? 4e3;
+	let tried = 0;
+	let bad = 0;
+	const tries = [];
+	for (const plan of plans) {
+		if (tried >= most || Date.now() > until) break;
+		tried++;
+		const r = play(program, s, plan, until);
+		const seen = /* @__PURE__ */ new Set();
+		const once = !plan.again && !plan.overlap;
+		const diffs = once ? compare(exact, factsOf(r.world, /* @__PURE__ */ new Set())) : compare(want, factsOf(r.world, moving));
+		let hurts = false;
+		const report = (problem, f) => {
+			if (serious({
+				problem,
+				kind: f.made.kind
+			})) hurts = true;
+			const key = `${problem}|${f.made.line}|${f.made.what}`;
+			if (!seen.has(key)) found(problem, f, r.story);
+			seen.add(key);
+		};
+		if (!once) for (const d of diffs) report(d.problem, d.fact);
+		else {
+			const e = r.ends[0];
+			const quiet = e.how === "done" && e.told === clean.ends[0].told;
+			const spoke = diffs.some((d) => d.problem !== "never" && d.fact.made.kind === "message");
+			for (const d of diffs) {
+				if (d.fact.made.kind === "message") continue;
+				if (d.problem === "never" && quiet && !spoke) report("silent", d.fact);
+				if (d.problem === "different") report("wrong", d.fact);
+			}
+		}
+		if (hurts) bad++;
+		tries.push({
+			plan,
+			bad: hurts
+		});
+	}
+	return {
+		about: s.about ?? "",
+		caught: clean.caught,
+		calls: clean.calls,
+		outside: clean.outside,
+		tried,
+		skipped: plans.length - tried,
+		bad,
+		tries,
+		findings: [...findings.values()].sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.line - b.line || b.cases - a.cases)
+	};
+}
+/**
+* A message sent twice is a nuisance, and whether a web address minds a repeat
+* only its owner knows. Anything else is worth stopping a release for.
+*/
+var serious = (f) => f.kind !== "message" && !(f.kind === "web" && f.problem === "twice");
+// src/zoho/lab/repair.ts
+/**
+* Writes a safer version of a script, and offers it only if the lab can show that it is.
+*
+* Three changes, each the kind a careful developer makes by hand. Each one is
+* kept only if the clean run still leaves exactly the same and the whole set of
+* failures goes better than before. What stays broken is still reported.
+*/
+var ONCE = "Once_Key";
+var callOf = (s) => (s.t === "do" || s.t === "info" || s.t === "set" && s.op === "=" && s.to.t === "name") && s.e.t === "call" ? s.e : null;
+function editsFor(program, s) {
+	const src = program.source;
+	const cut = (e) => src.slice(e.start, e.end);
+	const used = new Set(src.match(/\w+/g));
+	const fresh = (base) => {
+		let n = 1;
+		while (used.has(`${base}_${n}`)) n++;
+		used.add(`${base}_${n}`);
+		return `${base}_${n}`;
+	};
+	const { steady } = result(src, s, []);
+	const handed = Object.entries(s.given ?? {}).flatMap(([of, v]) => v && typeof v === "object" ? Object.entries(v).map(([k, id]) => [`${of}.${k}`, id]) : [[of, v]]);
+	const first = program.main.params[0];
+	const [param, id] = first !== void 0 ? [first, s.given?.[first]] : handed.find(([k]) => /id$/i.test(k) && src.includes(k)) ?? [];
+	const event = id === void 0 ? void 0 : text(toValue(id));
+	const inLoop = /* @__PURE__ */ new Set();
+	for (const n of walk(program.main.body)) if (n.t === "each" || n.t === "while") for (const m of walk(n.body)) inLoop.add(m);
+	const out = [];
+	for (const n of walk(program.main.body)) {
+		const call = "line" in n ? callOf(n) : null;
+		if (!call) continue;
+		const task = taskName(pathOf(call.fn) ?? "");
+		const pad = /[ \t]*$/.exec(src.slice(0, n.start))[0];
+		const lines = (...l) => l.join(`\n${pad}`);
+		const kept = n.t === "set" && n.to.t === "name" ? n.to.name : null;
+		const at = {
+			start: n.start,
+			end: n.end
+		};
+		const module = call.args[0]?.t === "lit" ? String(call.args[0].v) : "";
+		if (!/^\w+$/.test(module)) continue;
+		/** The map of fields by name, so a field can be put in it. */
+		const fields = (i) => {
+			const e = call.args[i];
+			if (!e) return null;
+			if (e.t === "name") return {
+				name: e.name,
+				first: []
+			};
+			const name = fresh("fields");
+			return {
+				name,
+				first: [`${name} = ${cut(e)};`]
+			};
+		};
+		if (task === "zoho.crm.getRecordById" && kept) out.push({
+			...at,
+			text: lines(cut(n), `if(${kept}.get("id") == null)`, "{", `\tthrow "Could not read ${module}: " + ${kept};`, "}"),
+			why: `Line ${n.line}: stop, and say so, if CRM cannot give the record. Before, the script carried on with nothing.`
+		});
+		if (task === "zoho.crm.updateRecord") {
+			const saved = kept ?? fresh("saved");
+			out.push({
+				...at,
+				text: lines(`${saved} = ${cut(call)};`, `if(${saved}.get("id") == null)`, "{", `\tthrow "Could not update ${module}: " + ${saved};`, "}"),
+				why: `Line ${n.line}: stop, and say so, if the update is refused. Before, nobody heard of it.`
+			});
+		}
+		if (task === "zoho.crm.createRecord") {
+			const f = fields(1);
+			const same = steady.get(call.line);
+			if (!f || !same) continue;
+			const parts = [...same.keys()].filter((k) => /^\w+$/.test(k) && k !== "Once_Key").map((k) => `${f.name}.get("${k}")`);
+			if (event && param && ![...same.values()].includes(event)) parts.unshift(param);
+			if (!event && !parts.length) continue;
+			const saved = kept ?? fresh("saved");
+			out.push({
+				...at,
+				text: lines(...f.first, `${f.name}.put("${ONCE}",zoho.encryption.md5(${[`"${module}"`, ...parts].join(" + \"|\" + ")}));`, `${saved} = ${cut(call).replace(cut(call.args[1]), () => f.name)};`, `if(${saved}.get("id") == null && ${saved}.get("code") != "DUPLICATE_DATA")`, "{", `\tthrow "Could not create ${module}: " + ${saved};`, "}"),
+				why: `Line ${n.line}: give the record a key made from the event, in a field CRM keeps unique. A second attempt is then turned away by CRM itself, also when two runs overlap.`,
+				unique: `crm.${module}`
+			});
+		}
+		if (task === "zoho.books.createRecord" && kept && event && param && !inLoop.has(n)) {
+			const f = fields(2);
+			if (!f) continue;
+			const one = module.toLowerCase().replace(/ies$/, "y").replace(/s$/, "");
+			const found = fresh("found");
+			const org = cut(call.args[1]);
+			const link = call.args[3] ? `,${cut(call.args[3])}` : "";
+			const ref = `"${(program.main.name.split(".").pop() || "run").slice(0, 30)}-" + ${param}`;
+			out.push({
+				...at,
+				text: lines(...f.first, `${f.name}.put("reference_number",${ref});`, `${found} = zoho.books.getRecords("${module}",${org},{"reference_number":${ref}}${link});`, `if(${found}.get("code") != 0)`, "{", `\tthrow "Could not ask Books what is there: " + ${found};`, "}", `if(${found}.get("${module.toLowerCase()}").size() > 0)`, "{", `\t${kept} = {"code":0,"${one}":${found}.get("${module.toLowerCase()}").get(0)};`, "}", "else", "{", `\t${kept} = ${cut(call).replace(cut(call.args[2]), () => f.name)};`, `\tif(${kept}.get("code") != 0)`, "	{", `\t\tthrow "Could not create the ${one}: " + ${kept};`, "	}", "}"),
+				why: `Line ${n.line}: look in Books for this event's ${one} by its reference number before making one.`,
+				relies: "Check in your Books that a new record shows up in a search by reference number at once. The lab assumes that it does."
+			});
+		}
+	}
+	return out;
+}
+var applied = (src, edits) => [...edits].sort((a, b) => b.start - a.start).reduce((s, e) => s.slice(0, e.start) + e.text + s.slice(e.end), src);
+var harm = (r) => r.findings.filter(serious).reduce((n, f) => n + f.cases, 0) / Math.max(1, r.tried);
+var kinds = (r) => new Set(r.findings.filter(serious).map((f) => `${f.problem}|${f.what}`));
+/** A better script with its proof, or null when the lab has none to offer. */
+function repair(script, s, before, limits = {}) {
+	const until = Date.now() + (limits.time ?? 2e4);
+	const added = [ONCE, "reference_number"];
+	const clean = result(script, s, added);
+	const scenarioWith = (edits) => {
+		const unique = { ...s.unique };
+		for (const e of edits) if (e.unique) unique[e.unique] = [.../* @__PURE__ */ new Set([...unique[e.unique] ?? [], ONCE])];
+		return {
+			...s,
+			unique
+		};
+	};
+	let keep = [];
+	let best = before;
+	for (const e of editsFor(parseDeluge(script), s)) {
+		if (Date.now() > until) break;
+		const edits = [...keep, e];
+		const text = applied(script, edits);
+		const scenario = scenarioWith(edits);
+		try {
+			const now = result(text, scenario, added);
+			if (!now.ok || now.told !== clean.told || now.leaves.join("\n\n") !== clean.leaves.join("\n\n")) continue;
+			const r = rehearse(text, scenario, {
+				...limits,
+				time: Math.max(1, until - Date.now())
+			});
+			if (r.skipped > best.skipped) continue;
+			const known = kinds(best);
+			if (harm(r) >= harm(best) || [...kinds(r)].some((k) => !known.has(k))) continue;
+			keep = edits;
+			best = r;
+		} catch {}
+	}
+	if (!keep.length) return null;
+	return {
+		script: applied(script, keep),
+		changes: keep.map((e) => e.why),
+		setup: [...new Set(keep.flatMap((e) => e.unique ? [`In CRM, add a single-line field ${ONCE} to ${e.unique.slice(4)} and tick "Do not allow duplicate values".`] : e.relies ? [e.relies] : []))],
+		scenario: scenarioWith(keep),
+		before,
+		after: best
+	};
+}
+// src/zoho/lab/lab.ts
+/** The crash-test lab as one call, and what it found in plain words. */
+var fields = record(string(), unknown());
+var scenarioSchema = object({
+	about: string().max(200).optional(),
+	given: fields.optional(),
+	records: record(string().regex(/^\w+\.\w+$/, "name records as crm.Deals"), array(fields).max(200)).optional(),
+	variables: record(string(), string()).optional(),
+	web: array(object({
+		url: string(),
+		method: string().optional(),
+		reply: unknown().optional(),
+		repeats: _enum(["safe", "harmful"]).optional()
+	}).strict()).max(50).optional(),
+	unique: record(string(), array(string())).optional()
+}).strict();
+function runLab(script, given, o = {}) {
+	try {
+		return tested(script, given, o);
+	} catch (e) {
+		if (e instanceof RangeError) throw new CannotRehearse(1, "This is nested too deeply for the lab.");
+		throw e;
+	}
+}
+function tested(script, given, o) {
+	const scenario = given ?? guess(script);
+	const rehearsal = rehearse(script, scenario, o);
+	const fix = o.fix !== false && rehearsal.findings.some(serious) ? repair(script, scenario, rehearsal, o) : null;
+	return {
+		guessed: !given,
+		scenario,
+		rehearsal,
+		repair: fix
+	};
+}
+/** Why the lab could not run a script, with the line, or null if this error is something else. */
+var whyNot = (e) => e instanceof NotUnderstood || e instanceof CannotRehearse ? `Line ${e.line}: ${e.message}` : null;
+var money = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+var start$1 = (s) => s[0].toUpperCase() + s.slice(1);
+function findingWords(f) {
+	const what = start$1(f.what);
+	switch (f.problem) {
+		case "twice": return `${what}: happens twice${f.amount ? `, ${money(f.amount)} each time` : ""}.${f.kind === "web" ? " The lab cannot know whether that does harm. Say which in the scenario, with \"repeats\": \"safe\" or \"harmful\"." : ""}`;
+		case "never": return `${what}: still missing after the event has run again.`;
+		case "silent": return `${what}: left out, and nobody is told.`;
+		case "different": return `${what}: ends up different from a clean run.`;
+		case "wrong": return `${what}: done with the wrong values, because something before it failed.`;
+	}
+}
+var verdictWords = (r) => r.bad ? `${r.bad} of ${r.tried} failures leave records wrong.` : `${r.tried} failures tried. None leaves a record wrong.`;
+function labWords(name, r) {
+	const { rehearsal: h, repair: fix } = r;
+	const out = [`${name}: ${verdictWords(h)}`];
+	if (h.about) out.push(r.guessed ? "No scenario given, so the records were guessed from the script." : `Scenario: ${h.about}`);
+	if (h.caught.length) out.push(`Careful: with nothing broken, the script still caught an error (${h.caught[0]}). The scenario may not fit it.`);
+	if (h.skipped) out.push(`${h.skipped} more failures were not tried: out of time.`);
+	for (const f of h.findings) {
+		out.push("", `  ${serious(f) ? "PROBLEM" : "note   "} line ${f.line}. ${findingWords(f)} (${f.cases} of ${h.tried})`);
+		if (serious(f)) out.push(...f.story.slice(0, 8).map((s, i) => `    ${i + 1}. ${s}`));
+		if (serious(f) && f.story.length > 8) out.push(`    … and ${f.story.length - 8} more steps`);
+	}
+	if (fix) {
+		out.push("", `A safer version was tried against the same kinds of failure: ${verdictWords(fix.after)}`);
+		out.push(...fix.changes.map((c) => `  - ${c}`));
+		if (fix.setup.length) out.push("Before you use it:", ...fix.setup.map((c) => `  - ${c}`));
+		const left = fix.after.findings.filter(serious);
+		if (left.length) out.push("Still open:", ...left.map((f) => `  - line ${f.line}. ${findingWords(f)} First seen: ${f.story[0]}`));
+		if (fix.after.skipped) out.push(`${fix.after.skipped} failures of the new version were not tried: out of time.`);
+	} else if (h.findings.some(serious)) out.push("", "The lab has no fix it can stand behind for this one.");
+	return out.join("\n");
+}
+// src/zoho/lab/report.ts
+/** What the lab found, as one page to send to somebody: no script, nothing loaded from anywhere. */
+/** The first line of every report, so that one is only ever written over another. */
+var LAB_MARK = "<!doctype html><!-- ContextCourt crash test -->";
+var esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+var CSS = `
+:root{color-scheme:light dark;--ink:#1a1d24;--soft:#5a6272;--line:#d9dde5;--page:#fff;--bad:#b3261e;--on-bad:#fff;--fine:#dcebe2;--on-fine:#175233;--code:#f5f6f8}
+@media(prefers-color-scheme:dark){:root{--ink:#e9ecf2;--soft:#a5aebd;--line:#363d4a;--page:#13161c;--bad:#ff8f85;--on-bad:#2b0704;--fine:#1d3a2a;--on-fine:#a4dfbd;--code:#1c2028}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:64rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .5rem;text-wrap:balance}
+h2{font-size:1.3rem;margin:2.75rem 0 .75rem}
+h3{font-size:1.05rem;margin:0 0 .35rem}
+p{margin:.4rem 0;max-width:44rem}.soft{color:var(--soft)}
+.two{display:grid;gap:2rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
+.wide{overflow-x:auto}
+table{border-collapse:separate;border-spacing:3px;font-size:.85rem}
+th{font-weight:600;text-align:left;padding:.15rem .4rem .15rem 0;vertical-align:bottom}
+td{height:1.75rem;min-width:1.75rem;padding:0 .3rem;text-align:center;border-radius:3px;background:var(--fine);color:var(--on-fine)}
+td.bad{background:var(--bad);color:var(--on-bad);font-weight:700}
+td.none{background:none;color:var(--soft)}
+article{border-top:1px solid var(--line);padding:1rem 0}
+ol{margin:.4rem 0;padding-left:1.5rem}li{margin:.15rem 0;overflow-wrap:anywhere}
+pre{background:var(--code);padding:1rem;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;border-radius:6px}
+pre b{font-weight:inherit;background:var(--fine);color:var(--on-fine);display:inline-block;min-width:100%}`;
+var HOW = [
+	["refused", "Zoho says no"],
+	["lost", "Never arrives"],
+	["unheard", "Done, answer lost"],
+	["stopped", "Stopped right after"]
+];
+var cell = (tries) => !tries.length ? "<td class=\"none\">–</td>" : tries.some((t) => t.bad) ? "<td class=\"bad\">✕</td>" : "<td>✓</td>";
+/** Every failure tried, one square each. */
+function map(r, title) {
+	const calls = Array.from({ length: r.calls }, (_, i) => i);
+	const plain = r.tries.filter((t) => t.plan.again && !t.plan.fault && !t.plan.lagging);
+	const lag = r.tries.filter((t) => t.plan.lagging);
+	const rows = calls.map((at) => {
+		const c = r.outside[at];
+		return `<tr><th scope="row">${esc(`${c.line}. ${c.what}`)}</th>${HOW.map(([how]) => cell(r.tries.filter((t) => t.plan.fault?.at === at && t.plan.fault.how === how))).join("")}</tr>`;
+	}).join("");
+	const overlap = [...calls, r.calls].map((a) => `<tr><th scope="row">${a}</th>${calls.map((b) => cell(r.tries.filter((t) => t.plan.overlap?.a === a && t.plan.overlap.b === b + 1))).join("")}</tr>`).join("");
+	return `<section><h3>${esc(title)}</h3>
+<p><strong>${esc(verdictWords(r))}</strong></p>
+<div class="wide"><table><thead><tr><th scope="col">Line and call</th>${HOW.map(([, w]) => `<th scope="col">${w}</th>`).join("")}</tr></thead><tbody>${rows}
+<tr><th scope="row">The same event, twice</th>${cell(plain)}</tr>
+${lag.length ? `<tr><th scope="row">Again, before search catches up</th>${cell(lag)}</tr>` : ""}</tbody></table></div>
+<p class="soft">Two runs at once. Down: calls run A makes before run B gets in. Across: calls B makes before A goes on.</p>
+<div class="wide"><table><thead><tr><th scope="col">A \\ B</th>${calls.map((b) => `<th scope="col">${b + 1}</th>`).join("")}</tr></thead><tbody>${overlap}</tbody></table></div>
+${r.skipped ? `<p>${r.skipped} failures were not tried: out of time.</p>` : ""}</section>`;
+}
+var finding = (f, tried) => `<article><h3>Line ${f.line}. ${esc(findingWords(f))}</h3>
+<p class="soft">In ${f.cases} of ${tried} failures. The plainest one:</p>
+<ol>${f.story.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></article>`;
+/** The new script, with the lines that are new marked. */
+function marked(before, after) {
+	const old = before.split("\n");
+	let at = 0;
+	return after.split("\n").map((l) => {
+		const i = old.indexOf(l, at);
+		if (i >= 0 && (l.trim().length > 1 || i === at)) {
+			at = i + 1;
+			return esc(l);
+		}
+		return `<b>${esc(l) || " "}</b>`;
+	}).join("\n");
+}
+function labHtml(name, script, r) {
+	const { rehearsal: h, repair: fix } = r;
+	const problems = h.findings.filter(serious);
+	const notes = h.findings.filter((f) => !serious(f));
+	const title = `${name}: ${verdictWords(h)}`;
+	return `${LAB_MARK}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>${esc(title)}</title><style>${CSS}</style></head><body><main>
+<h1>${esc(title)}</h1>
+<p>${r.guessed ? "No scenario was given, so the records were guessed from the script." : esc(h.about)}</p>
+${h.caught.length ? `<p>With nothing broken, the script still caught an error (${esc(h.caught[0])}). The scenario may not fit it.</p>` : ""}
+<h2>Every failure tried</h2>
+<div class="two">${map(h, "As it is")}${fix ? map(fix.after, "With the fix") : ""}</div>
+${problems.length ? `<h2>What goes wrong</h2>${problems.map((f) => finding(f, h.tried)).join("")}` : ""}
+${notes.length ? `<h2>Good to know</h2>${notes.map((f) => finding(f, h.tried)).join("")}` : ""}
+${fix ? `<h2>The fix</h2><ol>${fix.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>
+${fix.setup.length ? `<p><strong>Before you use it:</strong> ${esc(fix.setup.join(" "))}</p>` : ""}
+${fix.after.findings.some(serious) ? `<h3>Still open</h3><ol>${fix.after.findings.filter(serious).map((f) => `<li>Line ${f.line}. ${esc(findingWords(f))}</li>`).join("")}</ol>` : ""}
+<pre>${marked(script, fix.script)}</pre>` : problems.length ? "<h2>The fix</h2><p>The lab has none it can stand behind for this script.</p>" : ""}
+<h2>What this does not show</h2>
+<p class="soft">The script ran in a model of Zoho built from its public documentation, not in Zoho. Only this one scenario was tried. A branch it does not reach was not tested.</p>
 </main></body></html>
 `;
 }
@@ -13561,6 +16276,8 @@ ${s.unread.length ? `<details><summary>List them</summary><ul>${s.unread.slice(0
 *   scan [dir] [--all] [--json] [--limit n] [--html file]    the rules in AGENTS.md and the like, and which past changes broke them
 *   guard [dir] --base <ref> [--markdown] [--github]    check this branch against the rules at the base; exit 2 on a break
 *   init [dir]                  add the hook and the workflow to a repository; never writes over anything
+*   rehearse <file.dg|dir> [--with scenario.json] [--fix new.dg] [--html file] [--json]
+*                               crash-test a Zoho Deluge script; exit 2 if a failure leaves records wrong, 4 if it could not be run
 *   hook                        Claude Code PreToolUse hook (event on stdin): stops an edit or a command that breaks a rule
 *
 * On a shared record. Needs MEKO_MCP_URL and MEKO_TOKEN; the datapack is MEKO_DATAPACK, or contextcourt-decisions.
@@ -13640,6 +16357,65 @@ async function onRepo(command, args) {
 	say(o.json ? JSON.stringify(s, null, 2) : scanWords(s, Boolean(o.all)));
 	return 0;
 }
+/** Crash-tests one Deluge script, or every one in a folder. */
+function rehearseScripts(args) {
+	const o = options(args, [
+		"with",
+		"fix",
+		"html"
+	], ["json"]);
+	const [one, fix, html] = [
+		o.with,
+		o.fix,
+		o.html
+	].map((v) => v === void 0 ? null : String(v));
+	const folder = statSync(o.dir).isDirectory();
+	const files = folder ? globSync("**/*.dg", {
+		cwd: o.dir,
+		exclude: (f) => f === "node_modules"
+	}).map((f) => join(o.dir, f)).sort() : [o.dir];
+	if (!files.length) throw new Error(`There is no .dg file in ${o.dir}.`);
+	if (folder && (one || fix || html)) throw new Error("--with, --fix and --html take one script, not a folder.");
+	if (fix && existsSync(fix)) throw new Error(`${fix} is there already, so it was left alone.`);
+	if (html && existsSync(html) && !readFileSync(html, "utf8").startsWith("<!doctype html><!-- ContextCourt crash test -->")) throw new Error(`${html} is there already and is not a report, so it was left alone.`);
+	let worst = EXIT.CLEAR;
+	const all = [];
+	for (const file of files) {
+		const script = readFileSync(file, "utf8");
+		const beside = file.replace(/\.dg$/, ".json");
+		const from = one ?? (beside !== file && existsSync(beside) ? beside : null);
+		try {
+			const r = runLab(script, from ? scenarioSchema.parse(JSON.parse(readFileSync(from, "utf8"))) : void 0);
+			all.push({
+				file,
+				guessed: r.guessed,
+				...r.rehearsal,
+				tries: void 0,
+				...r.repair ? { fix: {
+					...r.repair,
+					before: void 0
+				} } : {}
+			});
+			if (!o.json) say(`${labWords(file, r)}\n`);
+			if (r.rehearsal.findings.some(serious)) worst = EXIT.STOP;
+			if (html) writeFileSync(html, labHtml(basename(file), script, r));
+			if (fix && r.repair) writeFileSync(fix, r.repair.script);
+			if (fix) process.stderr.write(r.repair ? `The safer version is in ${fix}.\n` : "No fix was written.\n");
+			if (html) process.stderr.write(`Report written to ${html}. It holds the script and the scenario's names.\n`);
+		} catch (e) {
+			const why = whyNot(e) ?? (e instanceof ZodError ? `${from}: ${prettifyError(e)}` : null);
+			if (why === null) throw e;
+			all.push({
+				file,
+				notTested: why
+			});
+			if (!o.json) say(`${file}: NOT TESTED. ${why}\n`);
+			if (worst === EXIT.CLEAR) worst = EXIT.UNCHECKED;
+		}
+	}
+	if (o.json) say(JSON.stringify(all, null, 2));
+	return worst;
+}
 var DID = {
 	made: "Added  ",
 	changed: "Changed",
@@ -13674,6 +16450,7 @@ async function recordRules(dir) {
 async function main() {
 	const [command, ...args] = process.argv.slice(2);
 	if (command === "scan" || command === "guard" || command === "init") return onRepo(command, args);
+	if (command === "rehearse") return rehearseScripts(args);
 	let event;
 	if (command === "hook") {
 		try {
@@ -13823,7 +16600,7 @@ async function main() {
 			}
 			return 0;
 		default:
-			process.stderr.write("On any git repository, with nothing to set up:\n  contextcourt scan [dir]                 which of your written rules past changes broke\n  contextcourt guard [dir] --base <ref>   check this branch against them; exit 2 on a break\n  contextcourt init [dir]                 hold Claude Code and pull requests to them from now on\nOn a shared record in Meko: record, check, pr, why, resume, audit, preview, change, recall, hook, mcp.\n");
+			process.stderr.write("On any git repository, with nothing to set up:\n  contextcourt scan [dir]                 which of your written rules past changes broke\n  contextcourt guard [dir] --base <ref>   check this branch against them; exit 2 on a break\n  contextcourt rehearse <file.dg|dir>     crash-test a Zoho Deluge script; exit 2 if a failure leaves records wrong\n  contextcourt init [dir]                 hold Claude Code and pull requests to them from now on\nOn a shared record in Meko: record, check, pr, why, resume, audit, preview, change, recall, hook, mcp.\n");
 			return command === void 0 || command === "help" || command === "--help" ? 0 : 1;
 	}
 }

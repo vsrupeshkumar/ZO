@@ -1,0 +1,72 @@
+/*
+ * Zoho Creator: a form Rule_Change, workflow On Validate, for policy owners only.
+ * Fields: Kind (add, amend, withdraw), Rule_ID, Rule_Text, Confirmed_Count (number, empty at first).
+ *
+ * First submit: shows what the change would break and saves nothing.
+ * Type that number in Confirmed_Count and submit again: the desk checks the number and changes the rule.
+ * If a deal was ruled on in between, the number no longer fits and it asks again.
+ */
+deskUrl = "https://YOUR-PROJECT-DOMAIN/server/dealdesk";
+deskKey = "YOUR-DESK-KEY";
+ownerKey = "YOUR-DESK-OWNER-KEY";
+change = Map();
+change.put("kind",input.Kind);
+change.put("id",input.Rule_ID);
+if(input.Kind != "withdraw")
+{
+	change.put("text",input.Rule_Text);
+}
+headers = Map();
+headers.put("x-desk-key",deskKey);
+headers.put("Content-Type","application/json");
+try
+{
+	if(input.Confirmed_Count == null)
+	{
+		seen = invokeurl
+		[
+			url :deskUrl + "/impact"
+			type :POST
+			body:change.toString()
+			headers:headers
+		];
+		seen = seen.toMap();
+		if(seen.get("tried") == null)
+		{
+			alert ifnull(seen.get("error"),"The deal desk could not try this change.");
+		}
+		else
+		{
+			deals = seen.get("flips").toJSONList();
+			held = seen.get("promises").toJSONList();
+			total = deals.size() + held.size();
+			alert "This change touches " + deals.size() + " past deals and " + held.size() + " promises customers still hold. To go ahead, type " + total + " in Confirmed Count and submit again.";
+		}
+		cancel submit;
+	}
+	else
+	{
+		headers.put("x-desk-owner-key",ownerKey);
+		order = Map();
+		order.put("change",change);
+		order.put("seen",input.Confirmed_Count);
+		done = invokeurl
+		[
+			url :deskUrl + "/rules"
+			type :POST
+			body:order.toString()
+			headers:headers
+		];
+		done = done.toMap();
+		if(done.get("changed") == null)
+		{
+			alert ifnull(done.get("error"),"The rule was not changed.");
+			cancel submit;
+		}
+	}
+}
+catch (e)
+{
+	alert "The deal desk could not be reached. The rule was not changed.";
+	cancel submit;
+}

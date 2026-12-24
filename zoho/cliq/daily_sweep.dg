@@ -1,0 +1,45 @@
+/*
+ * Zoho Cliq > Bots and Tools > Schedulers, once a day.
+ * Posts the deals and customer promises that no longer fit today's rules. Quiet when there are none.
+ */
+deskUrl = "https://YOUR-PROJECT-DOMAIN/server/dealdesk";
+deskKey = "YOUR-DESK-KEY";
+channel = "dealapprovals";
+headers = Map();
+headers.put("x-desk-key",deskKey);
+headers.put("Content-Type","application/json");
+lines = List();
+try
+{
+	answer = invokeurl
+	[
+		url :deskUrl + "/sweep"
+		type :POST
+		body:"{}"
+		headers:headers
+	];
+	answer = answer.toMap();
+	if(answer.get("tried") == null)
+	{
+		lines.add("The daily check did not run: " + ifnull(answer.get("error"),"no answer from the deal desk."));
+	}
+	else
+	{
+		for each  deal in answer.get("deals").toJSONList()
+		{
+			lines.add("Deal " + deal.toMap().get("recordId") + ": " + deal.toMap().get("message"));
+		}
+		for each  held in answer.get("promises").toJSONList()
+		{
+			lines.add("Customer promise " + held.toMap().get("id") + " (" + held.toMap().get("promised") + "): " + held.toMap().get("message"));
+		}
+	}
+}
+catch (e)
+{
+	lines.add("The daily check did not run: the deal desk could not be reached.");
+}
+if(lines.size() > 0)
+{
+	info zoho.cliq.postToChannel(channel,lines.toString("\n"));
+}

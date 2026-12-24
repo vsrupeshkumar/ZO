@@ -1,0 +1,32 @@
+/*
+ * A sample to break: when a deal is won, invoice the customer, make an onboarding
+ * task for each product, mark the deal and tell the team. Written the way such
+ * functions usually are. Do not install it.
+ */
+void automation.won_deal(Int dealId)
+{
+	deal = zoho.crm.getRecordById("Deals",dealId);
+	if(deal.get("Stage") == "Closed Won")
+	{
+		item = Map();
+		item.put("name",deal.get("Deal_Name"));
+		item.put("rate",deal.get("Amount"));
+		item.put("quantity",1);
+		invoice = Map();
+		invoice.put("customer_id",deal.get("Books_Customer_ID"));
+		invoice.put("line_items",{item});
+		made = zoho.books.createRecord("Invoices",zoho.crm.getOrgVariable("books_org"),invoice,"books");
+		for each  product in deal.get("Products").toList(";")
+		{
+			task = Map();
+			task.put("Subject","Onboard: " + product);
+			task.put("What_Id",dealId);
+			task.put("$se_module","Deals");
+			zoho.crm.createRecord("Tasks",task);
+		}
+		mark = Map();
+		mark.put("Invoice_ID",made.get("invoice").get("invoice_id"));
+		zoho.crm.updateRecord("Deals",dealId,mark);
+		zoho.cliq.postToChannel("wins",deal.get("Deal_Name") + " is won and invoiced.");
+	}
+}

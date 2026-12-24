@@ -1,26 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" font-family="Inter, Arial, sans-serif" font-size="17" fill="#1f2328">
-  <title>ContextCourt deal desk: product flow</title>
-  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6472"/></marker></defs>
-  <rect width="1200" height="620" fill="#fff"/>
-  <text x="40" y="46" font-size="25" font-weight="700">ContextCourt deal desk: from a deal to a ruling</text>
-  <g fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5">
-    <rect x="40" y="90" width="270" height="92" rx="12"/><rect x="40" y="224" width="270" height="92" rx="12"/><rect x="40" y="358" width="270" height="92" rx="12"/>
-  </g>
-  <g><text x="60" y="124" font-weight="700">Zoho CRM</text><text x="60" y="150" font-size="15">A rep saves a deal;</text><text x="60" y="170" font-size="15">a validation rule asks the desk</text>
-  <text x="60" y="258" font-weight="700">Zia Agent</text><text x="60" y="284" font-size="15">Asks before it offers terms</text>
-  <text x="60" y="392" font-weight="700">Zoho Cliq</text><text x="60" y="418" font-size="15">/dealdesk, in plain words</text></g>
-  <rect x="420" y="90" width="350" height="360" rx="14" fill="#262a31"/>
-  <g fill="#fff"><text x="446" y="128" font-weight="700" font-size="19">Zoho Catalyst function</text>
-  <text x="446" y="172">1  Check the desk key</text><text x="446" y="212">2  Put the deal into sentences</text><text x="446" y="252">3  Read the rules in force today</text>
-  <text x="446" y="292">4  Hold one against the other</text><text x="446" y="332">5  Quote both sides, make a receipt</text><text x="446" y="372">6  Keep the ruling</text>
-  <text x="446" y="420" font-size="15" fill="#a9c7ff">Fixed rules. No model is asked.</text></g>
-  <rect x="420" y="504" width="350" height="86" rx="12" fill="#f4f5f7" stroke="#8a93a1" stroke-width="1.5"/>
-  <text x="440" y="536" font-weight="700">Catalyst Data Store</text><text x="440" y="564" font-size="15">DeskRules · DeskRulings</text>
-  <g stroke-width="1.5"><rect x="880" y="90" width="280" height="92" rx="12" fill="#fdecea" stroke="#c9372c"/><rect x="880" y="224" width="280" height="92" rx="12" fill="#fff7d6" stroke="#b38600"/><rect x="880" y="358" width="280" height="92" rx="12" fill="#eef8e2" stroke="#5b7f24"/></g>
-  <text x="900" y="124" font-weight="700">Block</text><text x="900" y="150" font-size="15">Not saved. The broken rule is</text><text x="900" y="170" font-size="15">shown word for word</text>
-  <text x="900" y="258" font-weight="700">Ask</text><text x="900" y="284" font-size="15">Saved, with a CRM task</text><text x="900" y="304" font-size="15">for a person to decide</text>
-  <text x="900" y="392" font-weight="700">Allow</text><text x="900" y="418" font-size="15">Saved. What no rule covers</text><text x="900" y="438" font-size="15">is said, never called approved</text>
-  <g stroke="#5b6472" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M310 136H412"/><path d="M310 270H412"/><path d="M310 404H412"/><path d="M770 136H872"/><path d="M770 270H872"/><path d="M770 404H872"/><path d="M560 450V496"/><path d="M630 504V458"/></g>
-  <text x="880" y="528" font-size="15" font-weight="700">When a rule changes</text><text x="880" y="552" font-size="15">/impact tries past deals again and</text><text x="880" y="572" font-size="15">lists the ones that no longer hold</text>
-  <path d="M770 547H868" stroke="#5b6472" stroke-width="2" marker-end="url(#a)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 600" font-family="Inter, Arial, sans-serif" font-size="16" fill="#1f2328">
+  <title>ContextCourt deal desk: one promise, from the first chat to the changed rule</title>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6472"/></marker></defs>
+  <rect width="1300" height="600" fill="#fff"/>
+  <text x="30" y="46" font-size="25" font-weight="700">ContextCourt deal desk: one promise, from the first chat to the changed rule</text>
+  <rect x="30" y="84" width="240" height="140" rx="12" fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5"/><text x="46" y="116" font-size="18" font-weight="700">1  Zoho SalesIQ</text><text x="46" y="148" font-size="15">A customer asks for 10%.</text><text x="46" y="170" font-size="15">The bot promises only what</text><text x="46" y="192" font-size="15">is on offer, with a reference</text>
+  <path d="M150 230V290" stroke="#5b6472" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="280" y="84" width="240" height="140" rx="12" fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5"/><text x="296" y="116" font-size="18" font-weight="700">2  Zoho CRM</text><text x="296" y="148" font-size="15">The rep saves the deal.</text><text x="296" y="170" font-size="15">Less than promised: a person.</text><text x="296" y="192" font-size="15">Breaks a rule: not saved</text>
+  <path d="M400 230V290" stroke="#5b6472" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="530" y="84" width="240" height="140" rx="12" fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5"/><text x="546" y="116" font-size="18" font-weight="700">3  Zoho Cliq</text><text x="546" y="148" font-size="15">The manager approves these</text><text x="546" y="170" font-size="15">exact terms. Change them</text><text x="546" y="192" font-size="15">and it stops counting</text>
+  <path d="M650 230V290" stroke="#5b6472" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="780" y="84" width="240" height="140" rx="12" fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5"/><text x="796" y="116" font-size="18" font-weight="700">4  Zoho Creator</text><text x="796" y="148" font-size="15">A rule is changed, after</text><text x="796" y="170" font-size="15">seeing the deals and the</text><text x="796" y="192" font-size="15">promises that it breaks</text>
+  <path d="M900 230V290" stroke="#5b6472" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="1030" y="84" width="240" height="140" rx="12" fill="#eef4ff" stroke="#1b66d6" stroke-width="1.5"/><text x="1046" y="116" font-size="18" font-weight="700">5  Cliq, every day</text><text x="1046" y="148" font-size="15">Lists what no longer fits</text><text x="1046" y="170" font-size="15">the rules in force today</text>
+  <path d="M1150 230V290" stroke="#5b6472" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="30" y="298" width="1240" height="130" rx="14" fill="#262a31"/>
+  <g fill="#fff"><text x="56" y="336" font-size="19" font-weight="700">Zoho Catalyst function: the desk</text>
+  <text x="56" y="370">Reads the rules in force today, holds the deal, the promise and the approval against them, and answers block, ask or allow.</text>
+  <text x="56" y="402" font-size="15" fill="#a9c7ff">Fixed rules, quoted word for word, with a receipt. No model is asked. Zia Agents call the same desk before they offer terms.</text></g>
+  <path d="M650 434V476" stroke="#5b6472" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="30" y="484" width="1240" height="84" rx="12" fill="#f4f5f7" stroke="#8a93a1" stroke-width="1.5"/>
+  <text x="56" y="518" font-weight="700">Catalyst Data Store</text><text x="56" y="546" font-size="15">rules with their dates · rulings · who may approve · approvals, sealed to exact terms · promises customers hold</text>
 </svg>

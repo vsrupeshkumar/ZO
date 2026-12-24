@@ -12,4 +12,6 @@ module.exports = (req, res) =>
   createDesk({
     open: () => new CatalystStore(catalyst.initialize(req, { scope: 'admin' })),
     key: process.env.DESK_KEY,
+    ownerKey: process.env.DESK_OWNER_KEY,
+    offers: process.env.DESK_OFFERS,
   })(req, res);

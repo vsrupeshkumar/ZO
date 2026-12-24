@@ -1,0 +1,17 @@
+{
+  "about": "Acme signs for 18,000 with two products",
+  "given": { "dealId": 770000000000001 },
+  "variables": { "books_org": "10001" },
+  "records": {
+    "crm.Deals": [
+      {
+        "id": "770000000000001",
+        "Deal_Name": "Acme renewal",
+        "Stage": "Closed Won",
+        "Amount": 18000,
+        "Books_Customer_ID": "C-1",
+        "Products": "CRM;Desk"
+      }
+    ]
+  }
+}

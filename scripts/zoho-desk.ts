@@ -3,6 +3,7 @@
  *
  *   npm run zoho              start the desk here, send it every sample deal over HTTP, record the run
  *   npm run zoho -- serve     start the desk here and leave it running, to try with curl
+ *   npm run zoho -- story     one customer, from the website chat to a changed rule, over HTTP
  *   npm run zoho -- rules     show how the desk reads each rule, and which ones it cannot apply
  *   DESK_URL=https://<project>.catalystserverless.com/server/dealdesk DESK_KEY=... npm run zoho
  *                             the same deals, sent to the function deployed on Catalyst
@@ -35,10 +36,17 @@ import { rulesIn, sampleDeals, sampleRules } from '../zoho/sample-data/read';
 const OUT = resolve(import.meta.dirname, '../docs/zoho');
 const rules = sampleRules();
 
-const listen = (key: string, port: number) =>
+const PEOPLE = [
+  { email: 'director@example.com', role: 'sales director' },
+  { email: 'finance@example.com', role: 'finance controller' },
+];
+
+const listen = (key: string, port: number, more: { ownerKey?: string; people?: typeof PEOPLE } = {}) =>
   new Promise<{ url: string; close: () => void }>((done) => {
-    const store = new MemoryStore(rules);
-    const server = createServer(createDesk({ open: () => store, key }));
+    const store = new MemoryStore(rules, more.people);
+    const server = createServer(
+      createDesk({ open: () => store, key, ownerKey: more.ownerKey, offers: '10% off, net 30' }),
+    );
     server.listen(port, '127.0.0.1', () =>
       done({
         url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
@@ -196,6 +204,7 @@ async function serve() {
   const key = process.env.DESK_KEY || randomBytes(12).toString('hex');
   const { url } = await listen(key, Number(process.env.PORT) || 8788);
   console.log(`The deal desk is at ${url}, with the sample rules in memory. Its key for this run: ${key}\n`);
+  console.log(`Crash-test a Deluge function in your browser: ${url}/lab\n`);
   console.log(
     `curl -s ${url}/check -H 'x-desk-key: ${key}' -H 'content-type: application/json' \\\n` +
       `  -d '{"asker":"crm","recordId":"DEAL-1001","deal":{"amount":18000,"currency":"USD","discountPercent":30}}'`,
@@ -219,7 +228,168 @@ async function rulesRead() {
     );
 }
 
-const MODES: Record<string, () => Promise<void>> = { serve, rules: rulesRead };
+/** Every line is what the desk answered. Each step says what it must be, and the run fails if it is not. */
+async function story() {
+  const key = randomBytes(12).toString('hex');
+  const ownerKey = randomBytes(12).toString('hex');
+  const desk = await listen(key, 0, { ownerKey, people: PEOPLE });
+  let wrong = 0;
+  const step = async (
+    where: string,
+    did: string,
+    path: string,
+    body: unknown,
+    want: (a: any) => boolean,
+    show: (a: any) => string,
+  ) => {
+    const res = await fetch(desk.url + path, {
+      method: 'POST',
+      headers: { 'x-desk-key': key, ...(path === '/rules' ? { 'x-desk-owner-key': ownerKey } : {}) },
+      body: JSON.stringify(body),
+    });
+    const a: any = await res.json();
+    const ok = want(a);
+    if (!ok) wrong++;
+    console.log(`${ok ? '  ' : '✗ '}${where.padEnd(8)} ${did}\n           → ${a.error ?? show(a)}\n`);
+    return a;
+  };
+  const save = (deal: object, promises = '') => ({
+    asker: 'crm',
+    name: 'Acme renewal',
+    recordId: 'D-1',
+    owner: 'rep@example.com',
+    promises,
+    deal,
+  });
+  const said = (a: any) => a.say;
+  const ruled = (a: any) => `${a.action}: ${a.message}`;
+
+  await step(
+    'SalesIQ',
+    'A customer asks for 45% off.',
+    '/promise',
+    { conversation: 'c1', text: 'Can I get 45% off?' },
+    (a) => a.action === 'handoff',
+    said,
+  );
+  const { promise } = await step(
+    'SalesIQ',
+    'The customer asks for 10% off.',
+    '/promise',
+    { conversation: 'c1', text: 'Can I get 10% off?' },
+    (a) => a.action === 'promise',
+    said,
+  );
+  await step(
+    'CRM',
+    'The rep saves the deal with 5%.',
+    '/check',
+    save({ discountPercent: 5 }, promise),
+    (a) => a.action === 'ask',
+    ruled,
+  );
+  await step(
+    'CRM',
+    'The rep types 30% and writes "sales director" on it.',
+    '/check',
+    save({ discountPercent: 30, approvals: 'sales director' }, promise),
+    (a) => a.action === 'block',
+    ruled,
+  );
+  const { seal } = await step(
+    'CRM',
+    'The rep asks properly.',
+    '/check',
+    save({ discountPercent: 30 }, promise),
+    (a) => a.canApprove[0] === 'sales director',
+    ruled,
+  );
+  await step(
+    'Cliq',
+    'The rep presses Approve.',
+    '/approve',
+    { seal, by: 'rep@example.com' },
+    (a) => !!a.error,
+    said,
+  );
+  await step(
+    'Cliq',
+    'The sales director presses Approve.',
+    '/approve',
+    { seal, by: PEOPLE[0]!.email },
+    (a) => a.approved?.length === 1,
+    (a) => a.message,
+  );
+  await step(
+    'CRM',
+    'The rep saves 30%.',
+    '/check',
+    save({ discountPercent: 30 }, promise),
+    (a) => a.action === 'allow',
+    ruled,
+  );
+  await step(
+    'CRM',
+    'The rep changes it to 35% afterwards.',
+    '/check',
+    save({ discountPercent: 35 }, promise),
+    (a) => a.action === 'block',
+    ruled,
+  );
+  await step(
+    'CRM',
+    'The rep puts it back to 30%.',
+    '/check',
+    save({ discountPercent: 30 }, promise),
+    (a) => a.action === 'allow',
+    ruled,
+  );
+  const change = { kind: 'add', id: 'RULE-109', text: 'No discounts above 8%.' };
+  const touches = (a: any) =>
+    `${a.flips.length} past deal and ${a.promises.length} customer promise would no longer fit.`;
+  await step(
+    'Creator',
+    'The policy owner tries "No discounts above 8%."',
+    '/impact',
+    change,
+    (a) => a.flips.length === 1 && a.promises.length === 1,
+    touches,
+  );
+  await step(
+    'Creator',
+    'They confirm without having looked.',
+    '/rules',
+    { change, seen: 0 },
+    (a) => !!a.error,
+    said,
+  );
+  await step(
+    'Creator',
+    'They confirm the 2 they saw.',
+    '/rules',
+    { change, seen: 2 },
+    (a) => a.changed === true,
+    () => 'The rule is in force.',
+  );
+  await step(
+    'Cliq',
+    'The daily sweep runs.',
+    '/sweep',
+    {},
+    (a) => a.deals.length === 1 && a.promises.length === 1,
+    (a) =>
+      `Deal ${a.deals[0].recordId}: ${a.deals[0].message}\n             Promise ${a.promises[0].id} (${a.promises[0].promised}) still holds until ${a.promises[0].until}.`,
+  );
+  desk.close();
+  console.log(
+    wrong
+      ? `${wrong} steps did not go as they should.`
+      : 'Every step went as it should. Made here, not on Zoho.',
+  );
+  if (wrong) process.exitCode = 1;
+}
+
+const MODES: Record<string, () => Promise<void>> = { serve, story, rules: rulesRead };
 (MODES[process.argv[2] ?? ''] ?? record)().catch((e) => {
   console.error(e instanceof Error ? e.message : e);
   process.exitCode = 1;
