@@ -28,7 +28,13 @@ Create a project in the Catalyst console. In the Data Store, make two tables. Le
 | `DeskRulings` | `Receipt`, `Record_ID`, `Asker`, `Verdict`, `Ruled_At` | Var Char (64)                         |
 |               | `Message`, `Plan_Text`, `Deal_JSON`                    | Text                                  |
 
-Import `zoho/sample-data/rules.csv` into `DeskRules`. Give the App User role no permission on either table: the function reads them as admin.
+See how the desk reads your own rules before you import them. It takes a CSV with the columns of `DeskRules`:
+
+```bash
+npm run zoho -- rules my-rules.csv
+```
+
+Reword any it says go to a person, if you want them applied. Then import that file, or the sample `zoho/sample-data/rules.csv`, into `DeskRules`. Give the App User role no permission on either table: the function reads them as admin.
 
 ## 3. Catalyst: the function and the page
 
@@ -58,7 +64,7 @@ DESK_URL=https://YOUR-PROJECT-DOMAIN/server/dealdesk DESK_KEY=YOUR-KEY npm run z
 ## 4. CRM
 
 1. On Deals, add `Discount_Percent` (percent), `Refund_Amount` (currency), `Payment_Terms_Days` and `Contract_Months` (number), `Approvals`
-   (multi-select: sales director, finance controller, legal team, revenue head) and `Deal_Desk_Notes` (multi-line).
+   (multi-select: sales director, finance controller, legal team, revenue head) and `Deal_Desk_Notes` (multi-line). Use it only for what was promised: a note that no rule settles makes a task for a person.
 2. **Make `Approvals` read-only for sales profiles**, and let your approval process fill it in. The desk believes this field.
 3. Add the CRM variables `desk_url`, `desk_key` and `desk_currency`.
 4. Add a validation rule on Deals, "Using function", with `zoho/crm/deal_desk_check.dg`. Function rules need the Enterprise edition or above.

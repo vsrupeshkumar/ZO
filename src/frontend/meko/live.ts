@@ -16,6 +16,7 @@ import {
   type DecisionOnRecord,
 } from '../../meko/record';
 import { changedIds, retryCase } from '../../meko/retry';
+import { ruleAtDesk } from '../../zoho/desk';
 import type { CourtRun, Decision, Verdict } from './runs';
 
 export async function replayNow(run: CourtRun, d: Decision): Promise<{ matches: boolean; receipt: string }> {
@@ -51,6 +52,11 @@ const words = (s: string) => new Set(s.toLowerCase().match(/[a-z][a-z0-9]{3,}/g)
 
 export async function ruleOn(run: CourtRun, text: string): Promise<LiveRuling> {
   const now = new Date(run.run.ranAt);
+  if (run.desk) {
+    const r = await ruleAtDesk({ plan: text }, run.record, now, 'you');
+    const near = run.record.filter((d) => r.unapplied.includes(d.id));
+    return { ...r.result, receipt: r.receipt, way: r.way, near };
+  }
   const record = run.record.filter((d) => inForce(d, run.run.ranAt));
   const { evidence: plan } = await buildPlanEvidence(TENANT, 'you', text, run.run.ranAt);
   const { result, receipt } = await tryPlan({
@@ -90,6 +96,27 @@ export async function flipsFor(run: CourtRun, change: Amendment): Promise<LiveFl
   const next = amendRecord(run.record, change, now).map(safeDecision);
   const changed = changedIds(run.record.map(safeDecision), next);
   const flips: LiveFlip[] = [];
+  if (run.desk) {
+    // A deal is put into words again: a new ban asks something else of it than a new approval does.
+    for (const d of run.run.decisions) {
+      const { result, plan } = await ruleAtDesk({ deal: d.deal! }, next, now, d.author);
+      if (result.verdict === d.verdict) continue;
+      const read = new Set(d.retrieved.map((r) => r.decisionId));
+      const because = [
+        ...new Set([...result.conflicts, ...d.conflicts].map((c) => c.decisionEvidenceId)),
+      ].filter((id) => changed.has(id));
+      flips.push({
+        planId: d.planId,
+        author: d.author,
+        planText: plan,
+        from: d.verdict,
+        to: result.verdict,
+        because,
+        readIt: because.some((id) => read.has(id)),
+      });
+    }
+    return flips;
+  }
   for (const d of run.run.decisions) {
     const read = d.retrieved.map((r) => ({ id: r.decisionId }));
     const r = await retryCase(

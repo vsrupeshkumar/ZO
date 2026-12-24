@@ -7,6 +7,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The newest section must match `package.json`; `tests/unit/release.test.ts` checks it, and
 `.github/workflows/release.yml` publishes a GitHub Release when a `vX.Y.Z` tag is pushed.
 
+## [0.23.0] - 2026-12-24
+
+### Added
+
+- The deal desk reads rules the way companies word them: "No discounts above 40%", "The CFO must sign off on payment terms over 60 days".
+- `GET /rules` and `npm run zoho -- rules my-rules.csv` show how each rule is read. `/impact` shows it for a new rule before it is added.
+- `/dealdesk 30% off, net 90`: short questions are read as the terms of a deal, in Cliq and on the dashboard.
+
+### Fixed
+
+- A rule the desk could not read was silently ignored, and the deal was let through. Now the deals it may touch go to a person. Of 26 rule
+  wordings kept aside to test this, 0.22.0 ignored 24. Now none is ignored.
+- Rules on payment days and contract months "or more" and "or less" never applied.
+- A rule only "for new customers" blocked every customer. It now goes to a person.
+- A note that no rule settles goes to a person instead of being let through.
+- On the dashboard, a new ban did not flip the past deals it forbids.
+
 ## [0.22.0] - 2026-12-24
 
 ### Added
@@ -458,6 +475,7 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - Jira and Teamwork Graph adapters, Rovo agent, MCP tools.
 - Digest-chained audit ledger; labelled benchmark; tests and CI.
 
+[0.23.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.19.0...v0.20.0

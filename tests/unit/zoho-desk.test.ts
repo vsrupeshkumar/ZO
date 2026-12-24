@@ -15,10 +15,10 @@ const desk = (deal: unknown, rules = RULES, now = NOW) =>
   ruleAtDesk({ deal: dealSchema.parse(deal) }, rules, now);
 
 describe('a deal at the desk', () => {
-  it('rules on every sample deal; only the loosely worded note is missed', async () => {
+  it('rules on every sample deal the way we said', async () => {
     const missed = [];
     for (const s of sampleDeals()) if ((await desk(s.deal)).action !== s.expected) missed.push(s.id);
-    expect(missed).toEqual(['DEAL-1014']);
+    expect(missed).toEqual([]);
   });
 
   it('reads fields the way CRM sends them', () => {
@@ -127,6 +127,19 @@ describe('the function', () => {
     expect((await call('POST /check', { deal: { amount: 5 } })).body.error).toContain('currency');
     expect((await call('POST /check', { plan: 'x'.repeat(40_000) })).status).toBe(413);
     expect((await call('GET /nothing')).status).toBe(404);
+  });
+
+  it('says how it reads each rule, and a new one before it is added', async () => {
+    const odd = { id: 'R9', text: 'Discounts are for good customers only.', source: 'manual' as const };
+    const call = await start(new MemoryStore([...RULES, odd]));
+    const { rules } = (await call('GET /rules')).body;
+    expect(rules.find((r: any) => r.id === 'RULE-102')).toMatchObject({
+      inForce: true,
+      readsAs: RULES[1]!.text,
+    });
+    expect(rules.find((r: any) => r.id === 'R9').readsAs).toBeNull();
+    const r = await call('POST /impact', { kind: 'add', text: 'No discounts above 12%.' });
+    expect(r.body.rule.readsAs).toBe('Discounts above 12% are prohibited.');
   });
 
   it('says which past deals a changed rule would flip, and stores nothing', async () => {

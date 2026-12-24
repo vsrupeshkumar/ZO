@@ -5,10 +5,8 @@ import type { DecisionOnRecord } from '../../src/meko/record';
 import { ruleFromRow } from '../../src/zoho/store';
 
 /** Rows of a CSV file with a header line. Quoted cells may hold commas; no cell holds a line break. */
-function rows(file: string): Array<Record<string, string>> {
-  const lines = readFileSync(resolve(import.meta.dirname, file), 'utf8')
-    .trim()
-    .split(/\r?\n/);
+function parse(csv: string, file: string): Array<Record<string, string>> {
+  const lines = csv.trim().split(/\r?\n/);
   const cells = (line: string) =>
     [...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,"]*))/g)].map(
       (m) => m[1]?.replace(/""/g, '"') ?? m[2]!,
@@ -20,6 +18,11 @@ function rows(file: string): Array<Record<string, string>> {
     return Object.fromEntries(head!.map((name, i) => [name, r[i]!]));
   });
 }
+
+const rows = (file: string) => parse(readFileSync(resolve(import.meta.dirname, file), 'utf8'), file);
+
+/** Rules from the text of a CSV file with the columns of the DeskRules table. */
+export const rulesIn = (csv: string): DecisionOnRecord[] => parse(csv, 'rules').map(ruleFromRow);
 
 export const sampleRules = (): DecisionOnRecord[] => rows('rules.csv').map(ruleFromRow);
 

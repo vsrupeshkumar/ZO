@@ -98,7 +98,7 @@ test('Deal Desk: a deal stopped, the rule quoted, and a changed rule flips a pas
   await expect(page.getByRole('button', { name: /Zoho deal desk/ })).toHaveAttribute('aria-pressed', 'true');
   const summary = page.getByRole('region', { name: 'Run summary' });
   await expect(summary).toContainText('deals stopped');
-  await expect(summary).toContainText('Missed: DEAL-1014');
+  await expect(summary).not.toContainText('Missed');
   await expect(page.locator('.run-meta')).toContainText(/not on Zoho|on Zoho Catalyst/);
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(14);
 
@@ -110,10 +110,15 @@ test('Deal Desk: a deal stopped, the rule quoted, and a changed rule flips a pas
   await expect(why.getByRole('status')).toContainText('Replayed just now in your browser: same verdict');
 
   const own = page.getByRole('status', { name: 'Your ruling' });
+  await page.getByRole('button', { name: 'Breaks a rule' }).click();
+  await expect(own).toContainText('Payment terms of 90 days do not require approval.');
+  await expect(own).toContainText('RULE-105');
   await page.getByRole('button', { name: 'Follows one' }).click();
   await expect(own).toContainText('Agrees with RULE-102');
 
   const flips = page.getByRole('status', { name: 'What flips' });
+  await page.getByRole('button', { name: 'See what flips' }).click();
+  await expect(flips).toContainText('DEAL-1002');
   await page.getByRole('button', { name: 'Reword one' }).click();
   await page.getByLabel('Decision to change').selectOption('RULE-102');
   await page

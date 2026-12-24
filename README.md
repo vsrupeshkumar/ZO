@@ -26,7 +26,8 @@ that rule, word for word. When the rule changes, the desk lists the past deals t
 npm ci && npm run zoho
 ```
 
-That sends 14 sample deals to the desk over HTTP: 13 go the way we said they should, and none that had to be blocked gets through. It ran on this
+That sends 14 sample deals to the desk over HTTP, and all 14 go the way we said they should. Rules can be worded the way companies word them: of 26
+wordings kept aside to test it, 22 are applied, 4 go to a person and none is ignored. It ran on this
 code locally, **not on Zoho yet**. [What is real, the limits and the demo script](docs/zoho/SUBMISSION.md) · [Set it up](docs/zoho/SETUP.md)
 
 ## For coding agents
@@ -74,7 +75,7 @@ claim it.
 | **34 / 34** rulings rebuilt           | from Meko alone, by a separate process                       |
 | **57 / 57** dead checks finished      | from their traces, after being killed at every possible call |
 | **0** labelled contradictions cleared | in any run or benchmark                                      |
-| **1193 / 1193** unit tests            | and 40 browser tests                                         |
+| **1205 / 1205** unit tests            | and 40 browser tests                                         |
 
 _Measured on a local Meko server, on plans and decisions we wrote ourselves. On loosely worded plans the engine still often
 answers UNCHECKED: see [the weak spot](#the-weak-spot)._
@@ -669,7 +670,7 @@ for your decision. **Download report** saves the results as JSON. Covered by `se
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Use of Meko (30%)         | Datapacks, `memory_add`, `memory_promote`, `context_search` across memory and the knowledge base, conversations, artifacts, decision traces with reasoning and plan, an audit rebuilt from the datapack alone; six agents share one datapack ([how](#how-contextcourt-uses-meko)) |
 | Impact (25%)              | Coding agents break decisions they never saw. The check runs before the work, quotes both sides, and a second agent is stopped by the first agent's ruling ([problem](#the-problem))                                                                                              |
-| Technical execution (20%) | Dependency-free MCP client, a stand-in that refuses what Meko refuses, a read-only preflight against live schemas, 1193 / 1193 tests, safe re-runs, receipts that replay ([architecture](#architecture))                                                                          |
+| Technical execution (20%) | Dependency-free MCP client, a stand-in that refuses what Meko refuses, a read-only preflight against live schemas, 1205 / 1205 tests, safe re-runs, receipts that replay ([architecture](#architecture))                                                                          |
 | Innovation (15%)          | Absence-aware [recall](#when-a-decision-changes-recall): a changed decision finds the plans it breaks even when their rulings never read it; dated history shows how the same answer was ruled in every era ([science](#answers-that-changed-over-time))                          |
 | Presentation (10%)        | This README with its [diagrams](#how-a-plan-moves-through-the-court), the [audit report](docs/contextcon/AUDIT_REPORT.md), the [science report](docs/contextcon/SCIENCE_REPORT.md), the Meko Court view, the [submission](docs/contextcon/SUBMISSION.md) with the demo script     |
 
@@ -698,14 +699,14 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 | Check                 | Result                                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Unit tests            | **1193 / 1193** (109 files) · coverage thresholds in CI                                                     |
+| Unit tests            | **1205 / 1205** (110 files) · coverage thresholds in CI                                                     |
 | Browser               | 40 Playwright tests in CI, 0 page errors                                                                    |
 | Meko court            | `tests/unit/meko-court.test.ts`, `tests/unit/meko-preflight.test.ts`: stand-in, re-runs, provenance, replay |
 | Plan check, 284 plans | STOP precision 1.000 on every split; 0 contradictions cleared                                               |
 | Supply chain          | `npm audit`: 0 high or critical                                                                             |
 
 **Five-minute check:** `npm ci && npm test && npm run meko && npm run preview` gives
-1193 / 1193 tests including the benchmark gates, a fresh audit report, and the clickable UI.
+1205 / 1205 tests including the benchmark gates, a fresh audit report, and the clickable UI.
 
 <details>
 <summary><b>Where things are</b></summary>
@@ -743,10 +744,11 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 ## Releases
 
-Current: **v0.22.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
+Current: **v0.23.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date       | Headline                                                                              |
 | ------- | ---------- | ------------------------------------------------------------------------------------- |
+| 0.23.0  | 2026-12-24 | The deal desk reads rules in everyday wording, and never skips one it cannot read     |
 | 0.22.0  | 2026-12-24 | A deal desk for Zoho CRM, Cliq, Zia Agents and Catalyst                              |
 | 0.21.0  | 2026-12-24 | `init`: hold Claude Code to your written rules before each edit and command           |
 | 0.20.0  | 2026-12-24 | `scan` and a GitHub Action: hold any repository to the rules it already wrote         |

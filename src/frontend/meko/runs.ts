@@ -5,6 +5,7 @@
  * edited: the view shows what the run recorded, receipts and all. What the page
  * works out itself (live.ts) is labelled as done in the browser.
  */
+import type { Deal } from '../../zoho/deal';
 import zohoRun from '../../../docs/zoho/run.json';
 import teamRun from '../../../docs/contextcon/run.json';
 import scienceRun from '../../../docs/contextcon/science-run.json';
@@ -59,6 +60,8 @@ export interface Decision {
   planId: string;
   author: string;
   planText: string;
+  /** Only on a deal desk run: the deal as it was asked. */
+  deal?: Deal;
   expected: string;
   verdict: Verdict;
   summary: string;
