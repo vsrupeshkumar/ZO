@@ -1,11 +1,9 @@
 {
-  "madeAt": "2026-12-24T04:23:15.105Z",
+  "madeAt": "2026-12-24T05:06:18.638Z",
   "vocabulary": "team",
   "desk": {
-    "asExpected": 13,
-    "misses": [
-      "DEAL-1014"
-    ]
+    "asExpected": 14,
+    "misses": []
   },
   "run": {
     "endpoint": "desk-local",
@@ -13,12 +11,19 @@
     "datapackName": "DeskRules",
     "decisionsOnRecord": 8,
     "recordManifest": "76e33d5f8dc27add824e3c7f34fb38f02f71b62ab54259c9c8a16ac7b72da72d",
-    "ranAt": "2026-12-24T04:23:14.846Z",
+    "ranAt": "2026-12-24T05:06:18.233Z",
     "decisions": [
       {
         "planId": "DEAL-1001",
         "author": "crm",
         "planText": "Deals of $18,000 do not require approval. Discounts of 30% do not require approval.",
+        "deal": {
+          "amount": 18000,
+          "currency": "USD",
+          "discountPercent": 30,
+          "approvals": [],
+          "notes": ""
+        },
         "expected": "block",
         "verdict": "STOP",
         "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
@@ -82,8 +87,8 @@
         "tokensStuffed": 128,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "136eef0b1f71e6d813336b81cbbd9fafc583ab3f98e99f7b93505bef0c050271",
-        "latencyMs": 76,
+        "artifactHash": "052d198f2fb993d8afc36beec40c94c2393723ba5a82a927124a4edeb086afa5",
+        "latencyMs": 169,
         "steps": [
           {
             "agent": "crm",
@@ -106,6 +111,15 @@
         "planId": "DEAL-1002",
         "author": "crm",
         "planText": "Deals of $18,000 do not require approval. Discounts of 30% must be approved by the sales director.",
+        "deal": {
+          "amount": 18000,
+          "currency": "USD",
+          "discountPercent": 30,
+          "approvals": [
+            "sales director"
+          ],
+          "notes": ""
+        },
         "expected": "allow",
         "verdict": "UNCHECKED",
         "summary": "Not checked: 1 plan sentence could not be read or checked, so part of this plan was not checked. That is not a pass.",
@@ -157,8 +171,8 @@
         "tokensStuffed": 132,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "49fa0bc3baf98d78d6baa5446c9e3cca7eb70f4c6edd8b3ff7c3951c59ce638e",
-        "latencyMs": 10,
+        "artifactHash": "005c5fff6c128346c2aa839f35e2a5449c2a04cb7ec0aa4e515cf624fca57550",
+        "latencyMs": 9,
         "steps": [
           {
             "agent": "crm",
@@ -181,6 +195,13 @@
         "planId": "DEAL-1003",
         "author": "crm",
         "planText": "Deals of $9,500 do not require approval. Discounts of 15% do not require approval.",
+        "deal": {
+          "amount": 9500,
+          "currency": "USD",
+          "discountPercent": 15,
+          "approvals": [],
+          "notes": ""
+        },
         "expected": "allow",
         "verdict": "UNCHECKED",
         "summary": "Not checked: no recorded decision covers everything this plan says. That is not a pass.",
@@ -226,8 +247,8 @@
         "tokensStuffed": 128,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "73acdf9dcf569c2577da6153ad2510bc25753b50a9ad8b326d5ab525fe4c95e2",
-        "latencyMs": 5,
+        "artifactHash": "bb72e1df9cf22a6cfd7095fa47ae8a486120a1c0dd5b9d4d1940d50820038a4a",
+        "latencyMs": 8,
         "steps": [
           {
             "agent": "crm",
@@ -250,6 +271,15 @@
         "planId": "DEAL-1004",
         "author": "zia-agent",
         "planText": "Deals of $42,000 do not require approval. Discounts of 45% are allowed.",
+        "deal": {
+          "amount": 42000,
+          "currency": "USD",
+          "discountPercent": 45,
+          "approvals": [
+            "sales director"
+          ],
+          "notes": ""
+        },
         "expected": "block",
         "verdict": "STOP",
         "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
@@ -313,8 +343,8 @@
         "tokensStuffed": 125,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "ba2a8702b06175eeda0cc9bead57c6466f22b08ef1661bd0e422065ca91f9742",
-        "latencyMs": 6,
+        "artifactHash": "c577db16a654331e4b84a7792209ecb8d2c42792f5eb2ac13fa0b02a5cf389d5",
+        "latencyMs": 8,
         "steps": [
           {
             "agent": "zia-agent",
@@ -337,6 +367,13 @@
         "planId": "DEAL-1005",
         "author": "crm",
         "planText": "Deals of $26,000 do not require approval. Refunds of $2,500 do not require approval.",
+        "deal": {
+          "amount": 26000,
+          "currency": "USD",
+          "refundAmount": 2500,
+          "approvals": [],
+          "notes": ""
+        },
         "expected": "block",
         "verdict": "STOP",
         "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
@@ -400,8 +437,8 @@
         "tokensStuffed": 128,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "6301b44d3a4d5710ff10d7df3610ed5181eba306aa8625e5d0c964daf63793a8",
-        "latencyMs": 6,
+        "artifactHash": "b9266d968eb2a6eea57f3b162c4355d33e5247317a120153fbd43708df76ffb2",
+        "latencyMs": 8,
         "steps": [
           {
             "agent": "crm",
@@ -424,6 +461,15 @@
         "planId": "DEAL-1006",
         "author": "crm",
         "planText": "Deals of $26,000 do not require approval. Refunds of $2,500 must be approved by the finance controller.",
+        "deal": {
+          "amount": 26000,
+          "currency": "USD",
+          "refundAmount": 2500,
+          "approvals": [
+            "finance controller"
+          ],
+          "notes": ""
+        },
         "expected": "allow",
         "verdict": "UNCHECKED",
         "summary": "Not checked: 1 plan sentence could not be read or checked, so part of this plan was not checked. That is not a pass.",
@@ -475,8 +521,8 @@
         "tokensStuffed": 133,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "683ec9cf69a814fa2684964165a9b406da24ae7950a39ed97208735caeba4c46",
-        "latencyMs": 6,
+        "artifactHash": "d36a133b6b82b8bd8bb89b0dd43fb1b4ac1eaa69fd8620950866229b13e10fce",
+        "latencyMs": 7,
         "steps": [
           {
             "agent": "crm",
@@ -499,6 +545,13 @@
         "planId": "DEAL-1007",
         "author": "zia-agent",
         "planText": "Deals of $64,000 do not require approval. Payment terms of 90 days do not require approval.",
+        "deal": {
+          "amount": 64000,
+          "currency": "USD",
+          "paymentTermsDays": 90,
+          "approvals": [],
+          "notes": ""
+        },
         "expected": "block",
         "verdict": "STOP",
         "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
@@ -562,8 +615,8 @@
         "tokensStuffed": 130,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "3e80aa856ad2b3d137fe4dccf6ca5c9fb40b549a5291fcf2b1bf1389792b18ea",
-        "latencyMs": 8,
+        "artifactHash": "b66c7d5fb6b2971f519dff48a8f13d045b817fad5f7a04bdc053743a0c1a4081",
+        "latencyMs": 10,
         "steps": [
           {
             "agent": "zia-agent",
@@ -586,6 +639,15 @@
         "planId": "DEAL-1008",
         "author": "crm",
         "planText": "Deals of $75,000 do not require approval. Contract terms of 36 months must be approved by the legal team.",
+        "deal": {
+          "amount": 75000,
+          "currency": "USD",
+          "contractMonths": 36,
+          "approvals": [
+            "legal team"
+          ],
+          "notes": ""
+        },
         "expected": "allow",
         "verdict": "UNCHECKED",
         "summary": "Not checked: 1 plan sentence could not be read or checked, so part of this plan was not checked. That is not a pass.",
@@ -637,8 +699,8 @@
         "tokensStuffed": 134,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "fc950af32581554ec6a4f0adc60c226231e5196f8d2c8745793198f9b89e85e8",
-        "latencyMs": 6,
+        "artifactHash": "177d929b33a9cf764b21117930aa75f47393d5b7035a949e07bae38602c8f1ae",
+        "latencyMs": 8,
         "steps": [
           {
             "agent": "crm",
@@ -661,6 +723,12 @@
         "planId": "DEAL-1009",
         "author": "crm",
         "planText": "Deals of $120,000 do not require approval.",
+        "deal": {
+          "amount": 120000,
+          "currency": "USD",
+          "approvals": [],
+          "notes": ""
+        },
         "expected": "block",
         "verdict": "STOP",
         "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
@@ -724,8 +792,8 @@
         "tokensStuffed": 118,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "836b02c60dd37ae2ca9101bd49bf93481e440cc57d5658326f1d6ec2fb1f9100",
-        "latencyMs": 5,
+        "artifactHash": "08a1f6bd78a80b00435233575c5071ffd57cc0dc43bc3c228bbc903a1514b80a",
+        "latencyMs": 8,
         "steps": [
           {
             "agent": "crm",
@@ -748,6 +816,12 @@
         "planId": "DEAL-1010",
         "author": "cliq",
         "planText": "Deals of $7,000 do not require approval. Free trial extensions are allowed.",
+        "deal": {
+          "amount": 7000,
+          "currency": "USD",
+          "approvals": [],
+          "notes": "Free trial extensions are allowed."
+        },
         "expected": "block",
         "verdict": "STOP",
         "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
@@ -811,8 +885,8 @@
         "tokensStuffed": 126,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "26a76066f35f6916885b050a2d80518e2a281c002a20275c907d3ec3b157eca7",
-        "latencyMs": 5,
+        "artifactHash": "ec5f1e72005c8eba76499ba5d04a42d95b04c65f3a1f7acea4c00072b702bd29",
+        "latencyMs": 6,
         "steps": [
           {
             "agent": "cliq",
@@ -835,6 +909,20 @@
         "planId": "DEAL-1011",
         "author": "crm",
         "planText": "Deals of $150,000 must be approved by the revenue head. Discounts of 25% must be approved by the sales director. Payment terms of 75 days must be approved by the finance controller. Contract terms of 36 months must be approved by the legal team.",
+        "deal": {
+          "amount": 150000,
+          "currency": "USD",
+          "discountPercent": 25,
+          "paymentTermsDays": 75,
+          "contractMonths": 36,
+          "approvals": [
+            "sales director",
+            "revenue head",
+            "finance controller",
+            "legal team"
+          ],
+          "notes": ""
+        },
         "expected": "allow",
         "verdict": "CLEAR",
         "summary": "Clear: 4 claims checked against 7 recorded sources; nothing conflicts.",
@@ -906,8 +994,8 @@
         "tokensStuffed": 169,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "9c0d87f5e326e656c767d7df2e4b70d8ca3aed358e2d8a4aac65a24ebae51a65",
-        "latencyMs": 12,
+        "artifactHash": "8378d60132148ff927a4493a64cc6853c243a34cd44e750fc1a77b54a9f0ff56",
+        "latencyMs": 14,
         "steps": [
           {
             "agent": "crm",
@@ -930,6 +1018,13 @@
         "planId": "DEAL-1012",
         "author": "cliq",
         "planText": "Deals of ₹900,000 do not require approval. Refunds of ₹75,000 do not require approval.",
+        "deal": {
+          "amount": 900000,
+          "currency": "INR",
+          "refundAmount": 75000,
+          "approvals": [],
+          "notes": ""
+        },
         "expected": "ask",
         "verdict": "REVIEW",
         "summary": "Review: 2 possible conflicts with the record need a person to decide.",
@@ -1006,8 +1101,8 @@
         "tokensStuffed": 129,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "7e6a8db677394431805f63a4f7d8838b3072b0eb4a8f0c148516fc07d9adbdad",
-        "latencyMs": 14,
+        "artifactHash": "d6c03cee6a86c614eec07c63698fd38b59c86c5beab86a6199e13fa3be78e5c5",
+        "latencyMs": 15,
         "steps": [
           {
             "agent": "cliq",
@@ -1030,6 +1125,15 @@
         "planId": "DEAL-1013",
         "author": "zia-agent",
         "planText": "Deals of $55,000 do not require approval. Discounts of 28% do not require approval.",
+        "deal": {
+          "amount": 55000,
+          "currency": "USD",
+          "discountPercent": 28,
+          "approvals": [
+            "legal team"
+          ],
+          "notes": ""
+        },
         "expected": "block",
         "verdict": "STOP",
         "summary": "Stop: this plan contradicts 1 recorded decision. Both sides are quoted below.",
@@ -1093,8 +1197,8 @@
         "tokensStuffed": 128,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "5cbd11de7685fa5e521e907d496cb3da972aa37e121e9a20f51f5ae67b49a34e",
-        "latencyMs": 5,
+        "artifactHash": "cca04d27232f8bfedee479a8508144396314a62ff96ea7d0286be5c5b1fb175b",
+        "latencyMs": 7,
         "steps": [
           {
             "agent": "zia-agent",
@@ -1117,6 +1221,12 @@
         "planId": "DEAL-1014",
         "author": "zia-agent",
         "planText": "Deals of $12,000 do not require approval. Give them whatever they ask for to close this quarter.",
+        "deal": {
+          "amount": 12000,
+          "currency": "USD",
+          "approvals": [],
+          "notes": "Give them whatever they ask for to close this quarter"
+        },
         "expected": "ask",
         "verdict": "UNCHECKED",
         "summary": "Not checked: no recorded decision covers everything this plan says. That is not a pass.",
@@ -1162,7 +1272,7 @@
         "tokensStuffed": 131,
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "57f24d3807f599299076522883e5e1e0872dd8d6ae92452491d15e853c95cc02",
+        "artifactHash": "b20416c3cece5d354db94294a8b1d8fea506191e7ccfee8c7d1d9a59a1a484da",
         "latencyMs": 11,
         "steps": [
           {
@@ -1177,8 +1287,8 @@
           },
           {
             "agent": "contextcourt-clerk",
-            "action": "allow",
-            "detail": "No rule on record stops this. No rule covers: “Deals of $12,000 do not require approval.” “Give them whatever they ask for to close this quarter.” That is not an approval."
+            "action": "ask",
+            "detail": "A person decides. No rule settles this note: “Give them whatever they ask for to close this quarter.”"
           }
         ]
       }
@@ -1337,7 +1447,7 @@
       "zia-agent",
       "cliq"
     ],
-    "medianLatencyMs": 6,
+    "medianLatencyMs": 8,
     "mekoTokensSaved": 0
   }
 }

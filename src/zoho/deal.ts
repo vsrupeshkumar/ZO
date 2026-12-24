@@ -57,9 +57,9 @@ export const dealSchema = z
 export type Deal = z.output<typeof dealSchema>;
 
 /** Currencies the engine tells apart. Any other is written out, and the engine then leaves it to a person. */
-const SIGN: Readonly<Record<string, string>> = { USD: '$', EUR: '€', GBP: '£', INR: '₹' };
-const figure = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-const money = (n: number, currency = '') => {
+export const SIGN: Readonly<Record<string, string>> = { USD: '$', EUR: '€', GBP: '£', INR: '₹' };
+export const figure = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+export const money = (n: number, currency = '') => {
   const code = currency.toUpperCase();
   return SIGN[code] ? `${SIGN[code]}${figure(n)}` : `${code} ${figure(n)}`;
 };

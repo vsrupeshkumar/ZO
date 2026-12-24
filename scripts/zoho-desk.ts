@@ -3,6 +3,7 @@
  *
  *   npm run zoho              start the desk here, send it every sample deal over HTTP, record the run
  *   npm run zoho -- serve     start the desk here and leave it running, to try with curl
+ *   npm run zoho -- rules     show how the desk reads each rule, and which ones it cannot apply
  *   DESK_URL=https://<project>.catalystserverless.com/server/dealdesk DESK_KEY=... npm run zoho
  *                             the same deals, sent to the function deployed on Catalyst
  *
@@ -14,7 +15,7 @@
  * "block" was let through.
  */
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
@@ -27,8 +28,9 @@ import { TENANT, evidenceOf } from '../src/meko/record';
 import { dealSchema } from '../src/zoho/deal';
 import { ruleAtDesk } from '../src/zoho/desk';
 import { createDesk } from '../src/zoho/handler';
+import { readRule } from '../src/zoho/reader';
 import { MemoryStore } from '../src/zoho/store';
-import { sampleDeals, sampleRules } from '../zoho/sample-data/read';
+import { rulesIn, sampleDeals, sampleRules } from '../zoho/sample-data/read';
 
 const OUT = resolve(import.meta.dirname, '../docs/zoho');
 const rules = sampleRules();
@@ -106,6 +108,7 @@ async function record() {
       planId: s.id,
       author: s.asker,
       planText: a.plan,
+      deal: dealSchema.parse(s.deal),
       expected: s.expected,
       verdict: a.verdict,
       summary: here.result.summary,
@@ -199,7 +202,25 @@ async function serve() {
   );
 }
 
-(process.argv[2] === 'serve' ? serve() : record()).catch((e) => {
+/** Reads a CSV of rules, the sample's unless one is named, so a rule can be tried before it is imported. */
+async function rulesRead() {
+  const file = process.argv[3];
+  let person = 0;
+  for (const r of file ? rulesIn(readFileSync(resolve(file), 'utf8')) : rules) {
+    const read = readRule(r.text);
+    if (!read) person++;
+    console.log(
+      `${r.id}  ${r.text}\n    ${read ? `read as: ${read.text}` : 'not a limit the desk can work out. Deals it may touch go to a person.'}`,
+    );
+  }
+  if (person)
+    console.log(
+      `\n${person} to look at. Plain bans such as "Free trial extensions are prohibited." still apply to notes.`,
+    );
+}
+
+const MODES: Record<string, () => Promise<void>> = { serve, rules: rulesRead };
+(MODES[process.argv[2] ?? ''] ?? record)().catch((e) => {
   console.error(e instanceof Error ? e.message : e);
   process.exitCode = 1;
 });

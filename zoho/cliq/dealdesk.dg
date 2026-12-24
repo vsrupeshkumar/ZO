@@ -1,5 +1,5 @@
 /*
- * Zoho Cliq slash command: /dealdesk Discounts of 30% do not require approval.
+ * Zoho Cliq slash command: /dealdesk 30% off, net 90
  * Execution handler. Only the person who asked sees the answer.
  * Put the function URL and its key in below, in Cliq. Do not commit the key.
  */
@@ -8,7 +8,7 @@ deskKey = "YOUR-DESK-KEY";
 response = Map();
 if(arguments.trim() == "")
 {
-	response.put("text","Say what will happen, in a plain sentence. For example: /dealdesk Discounts of 30% do not require approval.");
+	response.put("text","Say the terms. For example: /dealdesk 30% off, net 90");
 	return response;
 }
 ask = Map();

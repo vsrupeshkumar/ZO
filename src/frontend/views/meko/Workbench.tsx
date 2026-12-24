@@ -13,7 +13,7 @@ import { VERDICT_MEANING, type CourtRun } from '../../meko/runs';
 
 const PLANS = {
   zoho: [
-    ['Breaks a rule', 'Discounts of 30% do not require approval.'],
+    ['Breaks a rule', '30% off, net 90'],
     ['Follows one', 'Discounts of 30% must be approved by the sales director.'],
     ['Loosely worded', 'Give the customer extended payment terms.'],
   ],
@@ -150,7 +150,7 @@ export function Way({ way, onTry }: { way: WayThrough; onTry?: (plan: string) =>
 type Kind = Amendment['kind'];
 const KIND_LABEL: Record<Kind, string> = { add: 'Add one', withdraw: 'Withdraw one', amend: 'Reword one' };
 const NEW_TEXT = {
-  zoho: 'Discounts of 12% or more must be approved by the regional manager.',
+  zoho: 'No discounts above 12%.',
   team: 'loyalty points migration must be additionally approved by the controller.',
   science: 'The moon is made of rock.',
 } as const;

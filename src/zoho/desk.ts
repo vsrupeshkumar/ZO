@@ -9,7 +9,8 @@ import { wayThrough, type WayThrough } from '../core/wayThrough';
 import type { EvidenceRecord } from '../core/types';
 import { STRICTNESS, tryPlan } from '../meko/caseFile';
 import { TENANT, evidenceOf, inForce, safeDecision, type DecisionOnRecord } from '../meko/record';
-import { allowed, approvedBy, termsOf, unapproved, type Deal } from './deal';
+import { allowed, approvedBy, dealSchema, termsOf, unapproved, type Deal } from './deal';
+import { breaks, holdsSometimes, mayTouch, readRule, readTerms, restated } from './reader';
 
 export interface DeskRuling {
   verdict: PlanVerdict;
@@ -22,7 +23,9 @@ export interface DeskRuling {
   message: string;
   result: PlanCheckResult;
   way: WayThrough | null;
-  /** The rules in force it was held against. */
+  /** Rules in force that may touch this deal and that the desk could not apply. They make it a person's call. */
+  unapplied: string[];
+  /** The rules in force it was held against, in the words the engine was given. */
   rules: DecisionOnRecord[];
   asOf: string;
 }
@@ -43,6 +46,11 @@ const plain = async (text: string, asker: string, at: string) =>
  * says what the rules ask about is kept: a ban first, then an approval on the
  * record that a rule asks for, then the missing approval.
  */
+const notesOf = (d: Deal) => {
+  const notes = d.notes.replace(/\s+/g, ' ').trim();
+  return notes && !/[.!?]$/.test(notes) ? `${notes}.` : notes;
+};
+
 async function wordsFor(deal: Deal, rules: EvidenceRecord[], asker: string, now: Date): Promise<string> {
   const at = now.toISOString();
   const verdictOf = async (text: string) =>
@@ -64,15 +72,17 @@ async function wordsFor(deal: Deal, rules: EvidenceRecord[], asker: string, now:
     }
     sentences.push(said);
   }
-  const notes = deal.notes.replace(/\s+/g, ' ').trim();
-  if (notes) sentences.push(/[.!?]$/.test(notes) ? notes : `${notes}.`);
+  if (deal.notes.trim()) sentences.push(notesOf(deal));
   return sentences.join(' ');
 }
 
-function messageFor(r: PlanCheckResult, way: WayThrough | null): string {
+function messageFor(r: PlanCheckResult, way: WayThrough | null, wrote: ReadonlyMap<string, string>): string {
   const against = r.conflicts
     .filter((c) => c.level === r.verdict)
-    .map((c) => `“${c.planQuote}” Rule ${c.decisionEvidenceId} says “${c.decisionQuote}”`)
+    .map(
+      (c) =>
+        `“${c.planQuote}” Rule ${c.decisionEvidenceId} says “${wrote.get(c.decisionEvidenceId) ?? c.decisionQuote}”`,
+    )
     .join(' ');
   const follows = [...new Set(r.followed.map((f) => f.decisionEvidenceId))].join(', ');
   switch (r.verdict) {
@@ -99,18 +109,40 @@ export async function ruleAtDesk(
   asker = 'crm',
 ): Promise<DeskRuling> {
   const at = now.toISOString();
-  const rules = record.map(safeDecision).filter((d) => inForce(d, at));
+  const written = record.map(safeDecision).filter((d) => inForce(d, at));
+  const rules = written.filter((d) => !holdsSometimes(d.text)).map(restated);
+  // Quoted in the company's own words, not in the engine's.
+  const wrote = new Map(written.map((d) => [d.id, d.text]));
   const evidence = await Promise.all(rules.map(evidenceOf));
-  const words = 'deal' in ask ? await wordsFor(ask.deal, evidence, asker, now) : ask.plan;
+  const terms = 'plan' in ask ? readTerms(ask.plan) : null;
+  const deal = 'deal' in ask ? ask.deal : terms ? dealSchema.parse(terms) : null;
+  const words = deal ? await wordsFor(deal, evidence, asker, now) : (ask as { plan: string }).plan;
   const plan = await plain(words, asker, at);
   const { result, receipt } = await tryPlan({ plan, record: evidence, now });
   const way = wayThrough({ tenantId: TENANT, plan, record: evidence, now });
+
+  const spoken = new Set([...result.conflicts, ...result.followed].map((c) => c.decisionEvidenceId));
+  const touched = new Set(deal ? termsOf(deal).map((t) => t.term) : mayTouch(`${plan.extractedText} no`));
+  const open = written.filter((d) => {
+    const r = readRule(d.text);
+    if (r) return !!deal && !spoken.has(d.id) && breaks(deal, r);
+    return !spoken.has(d.id) && mayTouch(d.text).some((t) => touched.has(t));
+  });
+  // Notes say what else was promised. One that no rule settles has been read by nobody.
+  const notes = deal?.notes.trim() ? (await plain(notesOf(deal), asker, at)).extractedText : '';
+  const unsettled = [...new Set([...result.unchecked, ...result.unread])].filter((q) => notes.includes(q));
+  const person = ACTION[result.verdict] === 'allow' && (open.length > 0 || unsettled.length > 0);
+  const why = [
+    ...open.map((d) => `The desk cannot apply rule ${d.id} by itself: “${d.text}”`),
+    ...unsettled.map((q) => `No rule settles this note: “${q}”`),
+  ].join(' ');
   return {
     verdict: result.verdict,
-    action: ACTION[result.verdict],
+    action: person ? 'ask' : ACTION[result.verdict],
     receipt,
     plan: plan.extractedText,
-    message: messageFor(result, way),
+    message: person ? `A person decides. ${why}` : messageFor(result, way, wrote),
+    unapplied: open.map((d) => d.id),
     result,
     way,
     rules,

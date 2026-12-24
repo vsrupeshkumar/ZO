@@ -1,10 +1,11 @@
 /**
  * The deal desk over HTTP: the body of the Catalyst Advanced I/O function, and
- * of the local server. CRM, Cliq and Zia Agents all call the same four routes.
+ * of the local server. CRM, Cliq and Zia Agents all call the same routes.
  *
  *   GET  /health    no key: is it up
  *   POST /check     rule on a deal or a plan, and keep the ruling
  *   GET  /rulings   the latest rulings
+ *   GET  /rules     how the desk reads each rule, and which ones it cannot apply
  *   POST /impact    which past rulings a changed rule would flip; stores nothing
  *
  * Every other route needs the key in `x-desk-key`. With no key configured the
@@ -14,9 +15,10 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
 import { buildPlanEvidence } from '../core/planCheck';
-import { TENANT, amendRecord, type Amendment } from '../meko/record';
+import { TENANT, amendRecord, inForce, type Amendment, type DecisionOnRecord } from '../meko/record';
 import { dealSchema } from './deal';
 import { ruleAtDesk, type DeskRuling } from './desk';
+import { readRule } from './reader';
 import type { DeskStore, StoredRuling } from './store';
 
 export interface DeskOptions {
@@ -105,6 +107,7 @@ const answer = (r: DeskRuling) => ({
   })),
   follows: [...new Set(r.result.followed.map((f) => f.decisionEvidenceId))],
   notCovered: [...new Set([...r.result.unchecked, ...r.result.unread])],
+  unapplied: r.unapplied,
   wayThrough: r.way ? { plan: r.way.plan, verdict: r.way.verdict } : null,
 });
 
@@ -133,6 +136,14 @@ async function check(store: DeskStore, body: unknown, now: Date) {
   return answer(ruling);
 }
 
+/** How the desk reads one rule. `readsAs` is null when the deals it touches go to a person instead. */
+const reading = (d: DecisionOnRecord, now: Date) => ({
+  id: d.id,
+  text: d.text,
+  inForce: inForce(d, now.toISOString()),
+  readsAs: readRule(d.text)?.text ?? null,
+});
+
 /** Every deal's latest ruling, tried under today's rules and under the changed ones. */
 async function impact(store: DeskStore, body: unknown, now: Date) {
   const c = parsed(impactBody, body);
@@ -155,10 +166,20 @@ async function impact(store: DeskStore, body: unknown, now: Date) {
     const ask = r.deal ? { deal: r.deal } : { plan: r.plan };
     const before = await ruleAtDesk(ask, rules, now, r.asker);
     const after = await ruleAtDesk(ask, next, now, r.asker);
-    if (before.verdict !== after.verdict)
-      flips.push({ recordId: id, from: before.verdict, to: after.verdict, message: after.message });
+    if (before.verdict !== after.verdict || before.action !== after.action)
+      flips.push({
+        recordId: id,
+        from: before.verdict,
+        to: after.verdict,
+        action: after.action,
+        message: after.message,
+      });
   }
-  return { tried: latest.size, flips };
+  return {
+    tried: latest.size,
+    flips,
+    ...(c.kind === 'withdraw' ? {} : { rule: reading({ id: c.id, text: c.text, source: 'manual' }, now) }),
+  };
 }
 
 export function createDesk(o: DeskOptions) {
@@ -183,6 +204,8 @@ export function createDesk(o: DeskOptions) {
       const store = o.open();
       if (route === 'POST /check') return send(200, await check(store, await bodyOf(req), now));
       if (route === 'POST /impact') return send(200, await impact(store, await bodyOf(req), now));
+      if (route === 'GET /rules')
+        return send(200, { rules: (await store.rules()).map((d) => reading(d, now)) });
       if (route === 'GET /rulings')
         return send(200, { rulings: (await store.rulings(50)).map(({ deal: _d, ...r }) => r) });
       throw new Refused(404, 'There is nothing here. Try POST /check.');
