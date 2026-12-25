@@ -23,7 +23,7 @@ is billed twice. Nothing in the code looks wrong.
 The lab finds that before it happens. It runs your function in a model of Zoho, breaks it at every call, runs it again, and runs it twice at once:
 
 ```bash
-npx github:vsrupeshkumar/context-con rehearse my_function.dg --html report.html
+npx github:vsrupeshkumar/ZO rehearse my_function.dg --html report.html
 ```
 
 ![The lab's report: the function as written is mostly red, the repaired one is green except for two runs at the same moment](docs/images/readme/lab.webp)
@@ -38,6 +38,19 @@ No account, no key, and no real record is touched. In the browser: `npm run zoho
 Zia Agents can call it too, so an agent that writes Deluge tests it before it hands it over.
 
 It has **not been compared with real Zoho yet**: the model comes from Zoho's public documentation. [How it works, and its limits](docs/zoho/SUBMISSION.md)
+
+### Every run succeeded, and the work was still wrong
+
+Four messages came in around midnight. Three dispatches were expected, three were made, and no run failed. One parcel went out twice, another never.
+[Replay](docs/replay/README.md) finds the two messages that cause it, helps you find the right key, and saves the incident as a test:
+
+![Four messages across midnight: one dispatch made twice, one left out](docs/images/replay/board.webp)
+
+```bash
+npm run replay
+```
+
+It can run your real Deluge function through all 24 orders of those messages. The version with the mistake is wrong in 12, and counting records misses every one.
 
 ## The Zoho deal desk
 

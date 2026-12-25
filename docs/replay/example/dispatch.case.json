@@ -1,0 +1,154 @@
+{
+  "format": "contextcourt-replay-case/1",
+  "title": "The count was right, the parcels were not",
+  "about": "Four messages came in around midnight. The warehouse expected three dispatches.",
+  "mapping": {
+    "noun": "dispatch",
+    "nouns": "dispatches",
+    "timeZone": "Asia/Kolkata",
+    "scope": [
+      "account"
+    ],
+    "identity": [
+      "order",
+      "parcel"
+    ],
+    "payload": [
+      "service"
+    ],
+    "fields": [
+      {
+        "name": "order",
+        "label": "Order",
+        "use": "candidate"
+      },
+      {
+        "name": "parcel",
+        "label": "Parcel",
+        "use": "candidate"
+      },
+      {
+        "name": "day",
+        "label": "Day received",
+        "use": "candidate",
+        "from": "received day"
+      },
+      {
+        "name": "service",
+        "label": "Service level",
+        "use": "candidate"
+      },
+      {
+        "name": "account",
+        "label": "Account",
+        "use": "excluded",
+        "why": "Always in the key: order numbers are only unique inside one account."
+      }
+    ]
+  },
+  "deliveries": [
+    {
+      "id": "M-01",
+      "receivedAt": "2027-01-12T23:59:58+05:30",
+      "fields": {
+        "account": "AC-7",
+        "order": "O-41",
+        "parcel": "01",
+        "service": "STANDARD"
+      }
+    },
+    {
+      "id": "M-02",
+      "receivedAt": "2027-01-13T00:00:03+05:30",
+      "after": "M-01",
+      "fields": {
+        "account": "AC-7",
+        "order": "O-41",
+        "parcel": "01",
+        "service": "STANDARD"
+      }
+    },
+    {
+      "id": "M-03",
+      "receivedAt": "2027-01-13T00:00:08+05:30",
+      "fields": {
+        "account": "AC-7",
+        "order": "O-41",
+        "parcel": "02",
+        "service": "STANDARD"
+      }
+    },
+    {
+      "id": "M-04",
+      "receivedAt": "2027-01-13T00:00:12+05:30",
+      "fields": {
+        "account": "AC-7",
+        "order": "O-42",
+        "parcel": "01",
+        "service": "STANDARD"
+      }
+    }
+  ],
+  "requests": {
+    "M-01": "P",
+    "M-02": "P",
+    "M-03": "Q",
+    "M-04": "R"
+  },
+  "expected": [
+    {
+      "request": "P",
+      "fields": {
+        "account": "AC-7",
+        "order": "O-41",
+        "parcel": "01"
+      },
+      "payload": {
+        "service": "STANDARD"
+      }
+    },
+    {
+      "request": "Q",
+      "fields": {
+        "account": "AC-7",
+        "order": "O-41",
+        "parcel": "02"
+      },
+      "payload": {
+        "service": "STANDARD"
+      }
+    },
+    {
+      "request": "R",
+      "fields": {
+        "account": "AC-7",
+        "order": "O-42",
+        "parcel": "01"
+      },
+      "payload": {
+        "service": "STANDARD"
+      }
+    }
+  ],
+  "wrong": {
+    "key": [
+      "order",
+      "day"
+    ],
+    "revision": "first-wins/1:day+order",
+    "found": "3 expected. 3 created. 1 repeated. 1 missing."
+  },
+  "right": {
+    "key": [
+      "order",
+      "parcel"
+    ],
+    "revision": "first-wins/1:order+parcel"
+  },
+  "assumes": [
+    "Nothing had been handled before the first message.",
+    "Messages are handled one at a time, in the order listed.",
+    "Days are counted in Asia/Kolkata.",
+    "The first message for a request is kept. Later ones never write over it."
+  ]
+}

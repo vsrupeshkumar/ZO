@@ -1,0 +1,486 @@
+/* The board is a dispatch bay seen from above: messages come in across the top, and each request has a bay. */
+:root {
+  --floor: #e3e9ed;
+  --bay: #f3f6f8;
+  --label: #ffffff;
+  --ink: #1b2a36;
+  --soft: #4a5b69;
+  --line: #b4c1cb;
+  --night: #2b3f8c;
+  --wrong: #a8201a;
+  --wrong-bay: #f7dcd8;
+  --right: #17603f;
+  color: var(--ink);
+  background: var(--floor);
+  font:
+    400 1rem/1.5 'Archivo Variable',
+    'Arial Narrow',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  max-width: 70ch;
+}
+h1 {
+  max-width: none;
+  font-size: clamp(1.9rem, 4.6vw, 3.4rem);
+  font-weight: 700;
+  font-stretch: 78%;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.wrong h1 {
+  color: var(--wrong);
+}
+.right h1 {
+  color: var(--right);
+}
+h2 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-stretch: 85%;
+  line-height: 1.2;
+}
+h3 {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+select {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--soft);
+  border-radius: 4px;
+  background: var(--label);
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  border-color: var(--night);
+  color: var(--night);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button[aria-pressed='true'],
+button.main {
+  background: var(--night);
+  border-color: var(--night);
+  color: #fff;
+}
+button.main:hover:not(:disabled),
+button[aria-pressed='true']:hover {
+  background: #1d2c68;
+  color: #fff;
+}
+button.quiet {
+  min-height: 2rem;
+  padding: 0 0.3rem;
+  border: 0;
+  background: none;
+  color: var(--night);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:focus-visible {
+  outline: 3px solid var(--night);
+  outline-offset: 2px;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.8rem clamp(1rem, 4vw, 3rem);
+}
+header .name {
+  margin-right: auto;
+  font-size: 1.3rem;
+  font-weight: 750;
+  font-stretch: 78%;
+}
+header select {
+  max-width: min(24rem, 78vw);
+}
+main {
+  padding: 1rem clamp(1rem, 4vw, 3rem) 4rem;
+}
+.incident,
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  justify-items: start;
+}
+.incident > .board,
+.incident > .editor {
+  width: 100%;
+}
+.key,
+.choices,
+.replay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.key {
+  width: 100%;
+  gap: 0.75rem;
+}
+.replay {
+  margin-left: auto;
+}
+
+.board {
+  overflow: auto;
+  max-height: 34rem;
+  border-radius: 6px;
+  background: var(--bay);
+}
+.board table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.board th,
+.board td {
+  padding: 0.55rem;
+  text-align: left;
+  vertical-align: middle;
+}
+.board thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bay);
+  vertical-align: bottom;
+  font-weight: 400;
+  border-bottom: 2px solid var(--ink);
+}
+.board .corner,
+.board tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 10.5rem;
+  min-width: 10.5rem;
+  background: var(--bay);
+}
+.board .corner {
+  z-index: 3;
+  font-weight: 650;
+}
+.board tbody tr + tr > * {
+  border-top: 1px solid var(--line);
+}
+.msg {
+  min-width: 9.5rem;
+}
+.msg span {
+  display: block;
+}
+.msg .day {
+  font-weight: 700;
+  color: var(--night);
+}
+.msg .time {
+  font-size: 1.35rem;
+  font-weight: 650;
+  font-stretch: 78%;
+  line-height: 1.2;
+}
+.msg .what {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--soft);
+}
+.msg .what b {
+  color: var(--ink);
+}
+.msg.later {
+  opacity: 0.4;
+}
+/* Midnight: where the day in the key changes. */
+.board .new-day {
+  border-left: 4px solid var(--night);
+}
+.board tbody th button {
+  display: grid;
+  width: 100%;
+  min-height: 3.4rem;
+  text-align: left;
+}
+.board tr[data-chosen='true'] th button {
+  border-width: 2px;
+  border-color: var(--ink);
+}
+.board .state {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  font-weight: 650;
+}
+.right .state {
+  color: var(--right);
+}
+.missing .state,
+.repeated .state,
+.changed .state {
+  color: var(--wrong);
+}
+.board tr.missing td,
+.board tr.repeated td {
+  background: var(--wrong-bay);
+}
+.board .label {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 3.4rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 3px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.label svg,
+.state svg,
+.verdict svg,
+.orders svg {
+  flex: none;
+}
+.label.made {
+  background: var(--label);
+  box-shadow: inset 6px 0 0 var(--right);
+}
+.label.again {
+  background: var(--label);
+  box-shadow: inset 6px 0 0 var(--wrong);
+  color: var(--wrong);
+}
+.label.repeat,
+.label.held {
+  color: var(--soft);
+  font-weight: 400;
+}
+/* The bay that stayed empty. */
+.label.lost {
+  border: 2px dashed var(--wrong);
+  color: var(--wrong);
+}
+.origin,
+.about {
+  color: var(--soft);
+}
+.why {
+  display: grid;
+  gap: 0.35rem;
+}
+.notice {
+  padding: 0.7rem 1rem;
+  border-left: 5px solid #8a5a00;
+  background: #fbefd0;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 2.5rem 0 0;
+  border-bottom: 2px solid var(--ink);
+}
+.tabs button {
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: none;
+  font-weight: 650;
+}
+.tabs button[aria-selected='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.panel {
+  padding-top: 1.5rem;
+}
+.panel ul,
+.panel ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.messages,
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.message {
+  display: grid;
+  min-width: 11rem;
+  padding: 0.7rem 1rem;
+  border-radius: 3px;
+  background: var(--label);
+}
+.message b {
+  font-size: 1.35rem;
+  font-stretch: 78%;
+  line-height: 1.2;
+}
+.question {
+  display: grid;
+  gap: 0.8rem;
+}
+.answers {
+  display: grid;
+  gap: 0.2rem;
+}
+.trace {
+  columns: 20rem;
+}
+.verdict {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-weight: 650;
+}
+.verdict.ok {
+  color: var(--right);
+}
+.verdict.bad {
+  color: var(--wrong);
+}
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.compare,
+.editor table {
+  border-collapse: collapse;
+}
+.compare th,
+.compare td,
+.editor th,
+.editor td {
+  padding: 0.4rem 0.8rem 0.4rem 0;
+  text-align: left;
+}
+.compare tbody th {
+  font-weight: 400;
+}
+.compare tbody tr > *,
+.compare thead th {
+  border-bottom: 1px solid var(--line);
+}
+.compare tr.group > * {
+  border-top: 2px solid var(--ink);
+}
+.orders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+}
+.orders button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.5rem;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+}
+.orders small {
+  grid-column: 2;
+}
+.orders .bad {
+  border: 2px dashed var(--wrong);
+  background: var(--wrong-bay);
+  color: var(--wrong);
+}
+.orders .ok svg {
+  color: var(--right);
+}
+.tick,
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.tick input {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.proof li {
+  display: grid;
+  flex: 1 1 15rem;
+  gap: 0.15rem;
+  align-content: start;
+  padding: 0.8rem 1rem;
+  background: var(--label);
+  border-radius: 3px;
+}
+code,
+.tied {
+  white-space: nowrap;
+}
+summary {
+  padding: 0.4rem 0;
+  font-weight: 650;
+  cursor: pointer;
+}
+.editor input {
+  min-height: 2.3rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--soft);
+  border-radius: 4px;
+  background: var(--label);
+}
+.editor select {
+  max-width: 14rem;
+}
+@media (max-width: 40rem) {
+  .replay {
+    margin-left: 0;
+  }
+  .board .corner,
+  .board tbody th {
+    width: 8.4rem;
+    min-width: 8.4rem;
+  }
+  .msg {
+    min-width: 8.2rem;
+  }
+  .msg .what {
+    display: block;
+  }
+}

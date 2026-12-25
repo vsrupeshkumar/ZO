@@ -1,0 +1,64 @@
+/*
+ * Zoho CRM: a button on the Replay_Messages module. Returns the text to show.
+ * Argument: runId (Replay Messages - Run ID).
+ *
+ * Reads back what the automation made for one test run and sends it to the Replay function, which says whether it is
+ * right. It changes nothing in CRM. Two organization variables: replay_url and replay_key.
+ */
+string button.send_run(String runId)
+{
+	complete = true;
+	rows = Map();
+	modules = {"Replay_Messages","Replay_Dispatches"};
+	pages = {1,2};
+	for each moduleName in modules
+	{
+		found = List();
+		more = true;
+		for each p in pages
+		{
+			if(more)
+			{
+				part = zoho.crm.searchRecords(moduleName,"(Run_ID:equals:" + runId + ")",p,200);
+				// CRM gives back nothing, not an empty list, when no record fits.
+				if(part == null)
+				{
+					part = List();
+				}
+				found.addAll(part);
+				more = part.size() == 200;
+			}
+		}
+		// Two full pages: there may be a third, so this is not everything.
+		if(more)
+		{
+			complete = false;
+		}
+		rows.put(moduleName,found);
+	}
+	body = Map();
+	body.put("run",runId);
+	body.put("complete",complete);
+	body.put("messages",rows.get("Replay_Messages"));
+	body.put("dispatches",rows.get("Replay_Dispatches"));
+	head = Map();
+	head.put("content-type","application/json");
+	head.put("x-replay-key",zoho.crm.getOrgVariable("replay_key"));
+	answer = invokeurl
+	[
+		url :zoho.crm.getOrgVariable("replay_url") + "/run"
+		type :POST
+		body :body.toString()
+		headers :head
+	];
+	if(answer.get("status") == null)
+	{
+		return "Replay did not answer as expected: " + answer;
+	}
+	said = answer.get("status").toUpperCase() + ": " + answer.get("message");
+	if(answer.get("keyInUse") != null)
+	{
+		said = said + " The records fit one dispatch for each: " + answer.get("keyInUse") + ".";
+	}
+	return said;
+}

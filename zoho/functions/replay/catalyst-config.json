@@ -1,0 +1,9 @@
+{
+  "deployment": {
+    "name": "replay",
+    "stack": "node22",
+    "type": "aio",
+    "env_variables": {}
+  },
+  "execution": { "main": "index.js" }
+}

@@ -1,0 +1,34 @@
+name: Replay page
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - src/replay/**
+      - src/zoho/lab/**
+      - tests/replay-browser/**
+      - docs/replay/example/**
+      - vite.replay.config.mts
+      - vite.replay-function.config.mts
+      - playwright.replay.config.ts
+      - package-lock.json
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:replay
+      - run: npm run e2e:replay -- --trace off
+      # The kept test must run from a clean checkout, and must still catch the mistake.
+      - run: node --test docs/replay/example/dispatch.test.mjs
+      - run: '! REPLAY_KEY=order,day node --test docs/replay/example/dispatch.test.mjs'

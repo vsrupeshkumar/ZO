@@ -40,6 +40,10 @@
     "bench:recovery": "vite-node benchmarks/recovery-cli.ts",
     "bench:scale": "vite-node benchmarks/scale-cli.ts",
     "bench:meko": "vite-node benchmarks/meko-tokens.ts",
+    "replay": "vite --config vite.replay.config.mts",
+    "replay:case": "vite-node scripts/replay.ts",
+    "build:replay": "vite build --config vite.replay.config.mts --logLevel warn && vite build --config vite.replay-function.config.mts --logLevel warn",
+    "e2e:replay": "playwright test --config playwright.replay.config.ts",
     "zoho": "vite-node scripts/zoho-desk.ts",
     "meko": "vite-node scripts/meko-court.ts",
     "meko:check": "vite-node scripts/meko-check.ts",
@@ -58,6 +62,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/dancing-script": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/playfair-display": "^5.3.0",
